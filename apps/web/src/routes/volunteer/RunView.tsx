@@ -220,10 +220,10 @@ export function RunViewScreen({ session }: { session: Session }) {
   // §3.3 — the amendment must reach the volunteer who is already driving.
   useEffect(() => {
     const offs = runs.map((r) =>
-      onRequestAmended(r.requestId, (req) => setRequests((p) => ({ ...p, [req.requestId]: req }))),
+      onRequestAmended(r.requestId, () => { void refresh(); }),
     );
     return () => offs.forEach((off) => off());
-  }, [runs]);
+  }, [runs, refresh]);
 
   if (loading) return <p className="py-gutter-xl text-center font-body text-body-sm text-on-surface-muted">Loading your runs…</p>;
 

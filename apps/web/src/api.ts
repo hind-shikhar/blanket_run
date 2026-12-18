@@ -43,15 +43,14 @@ function unwrap<T>(raw: unknown): ApiResult<T> {
 
   if (!r) return { ok: false, error: netError(null) };
   if (r.ok) {
-    const d = typeof r.data === 'string' ? (JSON.parse(r.data) as T) : (r.data as T);
-    return { ok: true, data: d };
+    return { ok: true, data: j<T>(r.data, {} as T) };
   }
   return {
     ok: false,
     error: {
       code: (r.error?.code ?? 'NETWORK') as ApiError['code'],
       message: r.error?.message ?? 'That did not work.',
-      context: r.error?.context ? (JSON.parse(r.error.context) as Record<string, unknown>) : null,
+      context: j<Record<string, unknown> | null>(r.error?.context, null),
     },
   };
 }
@@ -59,22 +58,88 @@ function unwrap<T>(raw: unknown): ApiResult<T> {
 async function gql<T>(query: string, variables: Record<string, unknown>, pick: string): Promise<ApiResult<T>> {
   if (!client) return { ok: false, error: { code: 'NOT_IMPLEMENTED', message: 'Fixture mode — no backend configured.', context: null } };
   try {
-    const res = (await client.graphql({ query, variables })) as { data?: Record<string, unknown> };
+    const res = (await client.graphql({ query, variables })) as {
+      data?: Record<string, unknown>;
+      errors?: Array<{ message?: string }>;
+    };
+    if (res.errors?.length) {
+      const detail = res.errors.map((e) => e.message).join(' | ');
+      console.error(`[api] ${pick} rejected by AppSync:`, detail);
+      return { ok: false, error: { code: 'NETWORK', message: detail, context: null } };
+    }
     return unwrap<T>(res.data?.[pick]);
   } catch (e) {
+    const errs = (e as { errors?: Array<{ message?: string }> }).errors;
+    if (errs?.length) {
+      const detail = errs.map((x) => x.message).join(' | ');
+      console.error(`[api] ${pick} rejected by AppSync:`, detail);
+      return { ok: false, error: { code: 'NETWORK', message: detail, context: null } };
+    }
     return { ok: false, error: netError(e) };
   }
 }
 
-async function gqlList<T>(query: string, variables: Record<string, unknown>, pick: string, fallback: T[]): Promise<T[]> {
+async function gqlList<T>(
+  query: string,
+  variables: Record<string, unknown>,
+  pick: string,
+  fallback: T[],
+  normalise: (row: Record<string, unknown>) => T = (row) => row as T,
+): Promise<T[]> {
   if (!client) return fallback;
   try {
-    const res = (await client.graphql({ query, variables })) as { data?: Record<string, unknown> };
-    return (res.data?.[pick] as T[] | null) ?? [];
-  } catch {
+    const res = (await client.graphql({ query, variables })) as {
+      data?: Record<string, unknown>;
+      errors?: Array<{ message?: string }>;
+    };
+    // A GraphQL *validation* error still resolves with HTTP 200 and data:null.
+    // Silently falling back to fixtures here is how a browser run showed a full
+    // board while every single read was failing -- so it is loud now.
+    if (res.errors?.length) {
+      console.error(`[api] ${pick} rejected by AppSync:`, res.errors.map((e) => e.message).join(' | '));
+      return fallback;
+    }
+    const rows = (res.data?.[pick] as Array<Record<string, unknown>> | null) ?? [];
+    return rows.map(normalise);
+  } catch (e) {
+    const errs = (e as { errors?: Array<{ message?: string }> }).errors;
+    if (errs?.length) console.error(`[api] ${pick} rejected by AppSync:`, errs.map((x) => x.message).join(' | '));
     return fallback;
   }
 }
+
+/**
+ * AWSJSON travels as a string, so every read parses. It parses in a LOOP
+ * because a Lambda that stringifies the field itself double-encodes it:
+ * AppSync then encodes the string, and one JSON.parse yields a string, not
+ * the array. That is what crashed the lost-claim card with
+ * "alternatives.map is not a function". Our own Lambdas no longer do it;
+ * this keeps a teammate's from breaking a screen.
+ */
+function j<T>(v: unknown, fallback: T): T {
+  let cur = v;
+  for (let i = 0; i < 4 && typeof cur === 'string'; i++) {
+    try { cur = JSON.parse(cur) as unknown; } catch { return fallback; }
+  }
+  return cur == null ? fallback : (cur as T);
+}
+
+const asBundle = (r: Record<string, unknown>): BundleView =>
+  ({ ...r, items: j<LineItem[]>(r['items'], []) }) as BundleView;
+
+const asRequest = (r: Record<string, unknown>): RequestView =>
+  ({
+    ...r,
+    items: j<LineItem[]>(r['items'], []),
+    amendmentDiff: j<RequestView['amendmentDiff']>(r['amendmentDiff'], undefined),
+  }) as RequestView;
+
+const asRun = (r: Record<string, unknown>): RunView =>
+  ({
+    ...r,
+    snapshotItems: j<LineItem[]>(r['snapshotItems'], []),
+    stops: j<RunView['stops']>(r['stops'], []),
+  }) as RunView;
 
 // ─── Reads ──────────────────────────────────────────────────────────────────
 
@@ -102,23 +167,30 @@ export interface HubView { hubId: string; name: string; address: string; lat: nu
 export interface StockView { hubId: string; category: string; size: string; available: number; allocated: number; committed: number }
 export interface LedgerView { eventId: string; at: string; type: string; sku?: string | null; delta?: number | null; actor?: string | null; reason?: string | null }
 
+/**
+ * Selection sets. `items`, `stops`, `snapshotItems` and `amendmentDiff` are
+ * AWSJSON -- GraphQL LEAVES. Sub-selecting them ({ category size qty }) is a
+ * validation error, and `Run.deliveredQty` / `Run.variance` are not fields at
+ * all: they are confirmDelivery's result. Every read failed on this until a
+ * real browser run surfaced it; tsc cannot see inside a query string.
+ */
 const F = {
-  bundle: 'bundleId hubId city status version totalQty updatedAt claimedBy claimedByName items { category size qty }',
-  request: 'requestId shelterId city status version requestedQty committedQty deliveredQty priority neededBy amendmentSummary amendmentMaterial items { category size qty }',
-  run: 'runId volunteerId status hubId shelterId bundleId requestId requestVersionSeen startedAt deliveredQty variance snapshotItems { category size qty } stops { kind address lat lng }',
+  bundle: 'bundleId hubId city status version totalQty updatedAt claimedBy claimedByName items',
+  request: 'requestId shelterId city status version requestedQty committedQty deliveredQty priority neededBy amendmentSummary amendmentMaterial amendmentDiff items',
+  run: 'runId volunteerId status hubId shelterId bundleId requestId requestVersionSeen startedAt snapshotItems stops',
 };
 
 export const listBoardBundles = (city: string) =>
-  gqlList<BundleView>(`query($city:String!){listBoardBundles(city:$city){${F.bundle}}}`, { city }, 'listBoardBundles', fx.bundles());
+  gqlList<BundleView>(`query($city:String!){listBoardBundles(city:$city){${F.bundle}}}`, { city }, 'listBoardBundles', fx.bundles(), asBundle);
 
 export const listOpenNeeds = (city: string) =>
-  gqlList<RequestView>(`query($city:String!){listOpenNeeds(city:$city){${F.request}}}`, { city }, 'listOpenNeeds', fx.requests());
+  gqlList<RequestView>(`query($city:String!){listOpenNeeds(city:$city){${F.request}}}`, { city }, 'listOpenNeeds', fx.requests(), asRequest);
 
 export const listRequests = (shelterId: string) =>
-  gqlList<RequestView>(`query($shelterId:String!){listRequests(shelterId:$shelterId){${F.request}}}`, { shelterId }, 'listRequests', fx.requests());
+  gqlList<RequestView>(`query($shelterId:String!){listRequests(shelterId:$shelterId){${F.request}}}`, { shelterId }, 'listRequests', fx.requests(), asRequest);
 
 export const listRuns = (volunteerId: string, status?: string) =>
-  gqlList<RunView>(`query($volunteerId:String!,$status:String){listRuns(volunteerId:$volunteerId,status:$status){${F.run}}}`, { volunteerId, status }, 'listRuns', fx.runs(status));
+  gqlList<RunView>(`query($volunteerId:String!,$status:String){listRuns(volunteerId:$volunteerId,status:$status){${F.run}}}`, { volunteerId, status }, 'listRuns', fx.runs(status), asRun);
 
 export const listHubs = (city: string) =>
   gqlList<HubView>(`query($city:String!){listHubs(city:$city){hubId name address lat lng city}}`, { city }, 'listHubs', fx.hubs());
@@ -127,7 +199,7 @@ export const listHubStock = (hubId: string) =>
   gqlList<StockView>(`query($hubId:String!){listHubStock(hubId:$hubId){hubId category size available allocated committed}}`, { hubId }, 'listHubStock', fx.stock(hubId));
 
 export const listBundles = (hubId: string) =>
-  gqlList<BundleView>(`query($hubId:String!){listBundles(hubId:$hubId){${F.bundle}}}`, { hubId }, 'listBundles', fx.bundles(hubId));
+  gqlList<BundleView>(`query($hubId:String!){listBundles(hubId:$hubId){${F.bundle}}}`, { hubId }, 'listBundles', fx.bundles(hubId), asBundle);
 
 export const listLedger = (hubId: string, limit = 25) =>
   gqlList<LedgerView>(`query($hubId:String!,$limit:Int){listLedger(hubId:$hubId,limit:$limit){eventId at type sku delta actor reason}}`, { hubId, limit }, 'listLedger', fx.ledger());
@@ -150,14 +222,31 @@ export async function claimBundle(input: {
   }
   try {
     const res = (await client.graphql({
-      query: `mutation($input:ClaimBundleInput!){claimBundle(input:$input){ok alternatives data { runId bundleId requestId claimedAt replayed } error { code message context }}}`,
-      variables: { input },
-    })) as { data?: { claimBundle?: unknown } };
+      query: `mutation($bundleId:String!,$hubId:String!,$requestId:String!,$shelterId:String!,$volunteerId:String!,$volunteerName:String,$qty:Int!,$expectedBundleVersion:Int!,$expectedRequestVersion:Int!,$idempotencyKey:String!){
+        claimBundle(bundleId:$bundleId,hubId:$hubId,requestId:$requestId,shelterId:$shelterId,volunteerId:$volunteerId,volunteerName:$volunteerName,qty:$qty,expectedBundleVersion:$expectedBundleVersion,expectedRequestVersion:$expectedRequestVersion,idempotencyKey:$idempotencyKey){
+          ok alternatives
+          data { runId bundleId requestId claimedAt replayed }
+          error { code message context }
+        }
+      }`,
+      variables: input,
+    })) as { data?: { claimBundle?: unknown }; errors?: Array<{ message?: string }> };
+    if (res.errors?.length) {
+      const detail = res.errors.map((e) => e.message).join(' | ');
+      console.error('[api] claimBundle rejected by AppSync:', detail);
+      return { ok: false, error: { code: 'NETWORK', message: detail, context: null } };
+    }
     const raw = res.data?.claimBundle as { alternatives?: string | null } | undefined;
     const base = unwrap<ClaimOk>(raw);
-    const alternatives = raw?.alternatives ? (JSON.parse(raw.alternatives) as BundleAlternativeView[]) : [];
+    const alternatives = j<BundleAlternativeView[]>(raw?.alternatives, []);
     return { ...base, alternatives };
   } catch (e) {
+    const errs = (e as { errors?: Array<{ message?: string }> }).errors;
+    if (errs?.length) {
+      const detail = errs.map((x) => x.message).join(' | ');
+      console.error('[api] claimBundle rejected by AppSync:', detail);
+      return { ok: false, error: { code: 'NETWORK', message: detail, context: null } };
+    }
     return { ok: false, error: netError(e) };
   }
 }
@@ -198,32 +287,65 @@ export const confirmDelivery = (v: {
 
 // ─── Subscriptions (§6 — Aaryaa's board, Parth's amendment card) ────────────
 
-export function onBundleChanged(city: string, cb: (b: BundleView) => void): () => void {
+/**
+ * §W5.4 — a claimed bundle must leave every board within ~1s.
+ *
+ * The payload is ClaimBundleResult, NOT a Bundle: `.for(claimBundle)` ties a
+ * subscription to its mutation's return type. Selecting Bundle fields here was
+ * a validation error on every connect, the error handler swallowed it, and the
+ * board sat on "polling" forever while claimed bundles stayed on screen.
+ * So: the event says a claim HAPPENED, and the board refetches.
+ *
+ * `onStatus` reports whether the socket is up, which is what the live/polling
+ * badge should have been reading all along -- it was only ever set when a
+ * message arrived, so a healthy idle socket still read as "polling".
+ */
+export function onClaimHappened(
+  city: string,
+  cb: (claimedBundleId: string | null) => void,
+  onStatus?: (live: boolean) => void,
+): () => void {
   if (!client) return () => {};
+  let closed = false;
   const sub = (client.graphql({
-    query: `subscription($city:String!){onBundleChanged(city:$city){${F.bundle}}}`,
+    query: `subscription($city:String!){onBundleChanged(city:$city){ok data { bundleId } }}`,
     variables: { city },
   }) as { subscribe: (o: { next: (v: unknown) => void; error: (e: unknown) => void }) => { unsubscribe: () => void } }).subscribe({
     next: (v) => {
-      const b = (v as { data?: { onBundleChanged?: BundleView } }).data?.onBundleChanged;
-      if (b) cb(b);
+      onStatus?.(true);
+      const d = (v as { data?: { onBundleChanged?: { data?: { bundleId?: string } | null } } })
+        .data?.onBundleChanged?.data;
+      cb(d?.bundleId ?? null);
     },
-    error: () => {},
+    error: (e) => {
+      if (closed) return;
+      onStatus?.(false);
+      console.error('[api] onBundleChanged subscription failed:', e);
+    },
   });
-  return () => sub.unsubscribe();
+  // No "connected" event is exposed; if nothing has errored by now, it is up.
+  const t = setTimeout(() => { if (!closed) onStatus?.(true); }, 1500);
+  return () => { closed = true; clearTimeout(t); sub.unsubscribe(); };
 }
 
-export function onRequestAmended(requestId: string, cb: (r: RequestView) => void): () => void {
+/**
+ * Same shape of problem: the payload is MutationResult, not a ShelterRequest.
+ * The event says WHICH request was amended; the caller refetches it.
+ */
+export function onRequestAmended(requestId: string, cb: (amendedRequestId: string) => void): () => void {
   if (!client) return () => {};
   const sub = (client.graphql({
-    query: `subscription($requestId:String!){onRequestAmended(requestId:$requestId){${F.request}}}`,
+    query: `subscription($requestId:String!){onRequestAmended(requestId:$requestId){ok data}}`,
     variables: { requestId },
   }) as { subscribe: (o: { next: (v: unknown) => void; error: (e: unknown) => void }) => { unsubscribe: () => void } }).subscribe({
     next: (v) => {
-      const r = (v as { data?: { onRequestAmended?: RequestView } }).data?.onRequestAmended;
-      if (r) cb(r);
+      const d = j<{ requestId?: string } | null>(
+        (v as { data?: { onRequestAmended?: { data?: unknown } } }).data?.onRequestAmended?.data,
+        null,
+      );
+      cb(d?.requestId ?? requestId);
     },
-    error: () => {},
+    error: (e) => console.error('[api] onRequestAmended subscription failed:', e),
   });
   return () => sub.unsubscribe();
 }

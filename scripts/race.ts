@@ -31,6 +31,14 @@ import {
 } from '../packages/fixtures/src/contention.js';
 import { key, type ClaimBundleInput } from '../packages/domain/src/index.js';
 
+/** Tolerates both shapes: a plain value (a direct Lambda invoke returns one)
+ *  and a JSON string (anything that has been through an AppSync AWSJSON field). */
+function asValue(v: unknown): unknown {
+  if (v == null) return null;
+  if (typeof v !== 'string') return v;
+  try { return JSON.parse(v) as unknown; } catch { return v; }
+}
+
 const arg = (name: string, fallback: string) =>
   process.argv.find((a) => a.startsWith(`--${name}=`))?.split('=')[1] ?? fallback;
 
@@ -165,10 +173,11 @@ async function main() {
 
   // §2.7 — the loser's recovery state is part of the feature, so test it.
   const loser = responses.find((r) => !r.ok && r.error?.code === 'ALREADY_CLAIMED');
-  const alts = loser?.alternatives ? (JSON.parse(loser.alternatives) as unknown[]) : [];
+  // AWSJSON is a plain value in the Lambda's own return; only AppSync encodes it.
+  const alts = (asValue(loser?.alternatives) as unknown[] | null) ?? [];
   check('the loser is handed alternatives, not a dead end', alts.length > 0, `${alts.length} offered`);
 
-  const ctx = loser?.error?.context ? JSON.parse(loser.error.context) : {};
+  const ctx = (asValue(loser?.error?.context) as Record<string, unknown> | null) ?? {};
   check('the loser is told WHO won', typeof ctx.claimedBy === 'string' && ctx.claimedBy.length > 0, String(ctx.claimedBy));
 
   // ── 2. Idempotent replay (§2.6) ──────────────────────────────────────────

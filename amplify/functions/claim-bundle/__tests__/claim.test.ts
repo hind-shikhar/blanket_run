@@ -68,7 +68,8 @@ describe('cancellation reason -> typed error (§3.1 step 2)', () => {
 
     expect(res.ok).toBe(false);
     expect(res.error?.code).toBe('ALREADY_CLAIMED');
-    const ctx = JSON.parse(res.error!.context!);
+    // context is a plain object now: AppSync does the JSON encoding, once.
+    const ctx = res.error!.context as { claimedBy: string; claimedAt: string };
     expect(ctx.claimedBy).toBe('Priya');
     expect(ctx.claimedAt).toBeTruthy();
   });
@@ -81,7 +82,7 @@ describe('cancellation reason -> typed error (§3.1 step 2)', () => {
 
     const res = await core.claimBundle(input());
     expect(res.error?.code).toBe('REQUEST_CHANGED');
-    expect(JSON.parse(res.error!.context!).currentVersion).toBe(1);
+    expect((res.error!.context as { currentVersion: number }).currentVersion).toBe(1);
   });
 
   it('[2] the hub no longer has the goods allocated -> INSUFFICIENT_STOCK, with the real figure', async () => {
@@ -91,7 +92,7 @@ describe('cancellation reason -> typed error (§3.1 step 2)', () => {
 
     const res = await core.claimBundle(input());
     expect(res.error?.code).toBe('INSUFFICIENT_STOCK');
-    expect(JSON.parse(res.error!.context!).availableQty).toBe(5);
+    expect((res.error!.context as { availableQty: number }).availableQty).toBe(5);
   });
 
   it('[3] a run already exists for this idempotency key -> RUN_ALREADY_EXISTS', async () => {
@@ -176,19 +177,19 @@ describe('losing is a first-class UX state (§2.7)', () => {
     await core.claimBundle(input({ volunteerId: 'V-RACER-07', volunteerName: 'Asha' }));
     const res = await core.claimBundle(input());
 
-    const alts = JSON.parse(res.alternatives!);
+    const alts = res.alternatives as Array<{ bundleId: string; reason: string; distanceKm: number }>;
     expect(alts.length).toBeGreaterThan(0);
-    expect(alts[0].bundleId).not.toBe(CONTESTED_BUNDLE_ID);
-    expect(alts[0].reason).toContain('km');
+    expect(alts[0]!.bundleId).not.toBe(CONTESTED_BUNDLE_ID);
+    expect(alts[0]!.reason).toContain('km');
     for (let i = 1; i < alts.length; i++) {
-      expect(alts[i].distanceKm).toBeGreaterThanOrEqual(alts[i - 1].distanceKm);
+      expect(alts[i]!.distanceKm).toBeGreaterThanOrEqual(alts[i - 1]!.distanceKm);
     }
   });
 
   it('never offers a bundle that is already claimed', async () => {
     await core.claimBundle(input({ volunteerId: 'V-RACER-07' }));
     const res = await core.claimBundle(input());
-    const alts = JSON.parse(res.alternatives!) as Array<{ bundleId: string }>;
+    const alts = res.alternatives as Array<{ bundleId: string }>;
     expect(alts.map((a) => a.bundleId)).not.toContain('B-TAKEN-1');
   });
 });

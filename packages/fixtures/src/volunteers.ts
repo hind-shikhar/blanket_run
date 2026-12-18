@@ -11,7 +11,9 @@
  * Amendment Card has something real to show.
  */
 
-import { key, type Category, type Size } from '@blanket-run/domain';
+import { key, type Category, type RunStop, type Size } from '@blanket-run/domain';
+import { HUBS } from './hubs.js';
+import { SHELTERS } from './shelters.js';
 
 export const VOLUNTEERS = [
   { volunteerId: 'V-ANANYA', name: 'Ananya Rao', phone: '+91 99100 11223', vehicle: 'Hatchback', capacityUnits: 60, active: true },
@@ -23,6 +25,29 @@ export const VOLUNTEERS = [
 type Line = { category: Category; size: Size; qty: number };
 
 const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString();
+
+/** The §2.4 rule: a run carries a COPY of the address, so a later edit at the
+ *  hub or shelter cannot silently reroute a volunteer who is already driving. */
+function stopsFor(hubId: string, shelterId: string): RunStop[] {
+  const hub = HUBS.find((h) => h.hubId === hubId);
+  const shelter = SHELTERS.find((x) => x.shelterId === shelterId);
+  return [
+    {
+      kind: 'PICKUP',
+      hubId,
+      address: hub ? `${hub.name} — ${hub.address}` : hubId,
+      lat: hub?.lat ?? 0,
+      lng: hub?.lng ?? 0,
+    },
+    {
+      kind: 'DROP',
+      shelterId,
+      address: shelter ? `${shelter.name} — ${shelter.address}` : shelterId,
+      lat: shelter?.lat ?? 0,
+      lng: shelter?.lng ?? 0,
+    },
+  ];
+}
 
 const RUNS: Array<{
   volunteerId: string; runId: string; status: 'IN_PROGRESS' | 'DELIVERED';
@@ -75,10 +100,11 @@ export function volunteersItems(): Array<Record<string, unknown>> {
       bundleId: r.bundleId,
       requestId: r.requestId,
       // Stops are EMBEDDED, not a second item — §5 is why there is no runs index.
-      stops: [
-        { kind: 'PICKUP', orgId: r.hubId, sequence: 1 },
-        { kind: 'DROP', orgId: r.shelterId, sequence: 2 },
-      ],
+      // They must match RunStop, which is what claimBundle writes: an ADDRESS
+      // copied at claim time, not an orgId to look up. The old {orgId,sequence}
+      // shape rendered as a run sheet with two blank lines where the pickup and
+      // drop addresses belong — a volunteer could not find either place.
+      stops: stopsFor(r.hubId, r.shelterId),
       snapshotItems: r.snapshotItems,
       plannedQty,
       requestVersionSeen: r.requestVersionSeen,

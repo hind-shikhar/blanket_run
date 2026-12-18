@@ -5,7 +5,7 @@
  * that routing, and nothing more. The four Cognito groups with per-model
  * authorization rules are [v2].
  */
-import { useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import { AppShell, BrandHeader, Button, Banner, StatusPill, Tabs } from '@blanket-run/ui';
 import type { Role } from '@blanket-run/domain';
@@ -23,19 +23,30 @@ export default function App() {
     void currentSession().then(setSession);
   }, []);
 
+  // Cognito is not the source of truth for *this* component: `session` is read
+  // once on mount, so a sign-in that only navigates lands on a <Guard> that
+  // still sees null and bounces straight back to a blank sign-in screen.
+  // Found by driving the real browser; invisible to tsc, to the build and to
+  // the SDK-level golden path, none of which mount the router.
+  const applySession = useCallback((next: Session | null) => setSession(next), []);
+
   if (session === undefined) return <Splash />;
 
   return (
     <Routes>
       <Route
         path="/"
-        element={session ? <Navigate to={HOME_FOR[session.role]} replace /> : <AuthScreen />}
+        element={
+          session
+            ? <Navigate to={HOME_FOR[session.role]} replace />
+            : <AuthScreen onAuthenticated={applySession} />
+        }
       />
       <Route
         path="/hub/*"
         element={
           <Guard role="hub" session={session}>
-            <Console role="hub" session={session}>
+            <Console role="hub" session={session} onSignedOut={() => applySession(null)}>
               {(s) => <HubConsole session={s} />}
             </Console>
           </Guard>
@@ -45,7 +56,7 @@ export default function App() {
         path="/shelter/*"
         element={
           <Guard role="shelter" session={session}>
-            <Console role="shelter" session={session}>
+            <Console role="shelter" session={session} onSignedOut={() => applySession(null)}>
               {(s) => <ShelterConsole session={s} />}
             </Console>
           </Guard>
@@ -55,7 +66,7 @@ export default function App() {
         path="/volunteer/*"
         element={
           <Guard role="volunteer" session={session}>
-            <Console role="volunteer" session={session}>
+            <Console role="volunteer" session={session} onSignedOut={() => applySession(null)}>
               {(s) => <VolunteerTabs session={s} />}
             </Console>
           </Guard>
@@ -98,11 +109,12 @@ const CONSOLE_TITLE: Record<Role, string> = {
  * with a queue in front of them (§8, packages/ui AppShell).
  */
 function Console({
-  role, session, children,
+  role, session, children, onSignedOut,
 }: {
   role: Role;
   session: Session | null;
   children: (s: Session) => ReactNode;
+  onSignedOut: () => void;
 }) {
   const navigate = useNavigate();
   if (!session) return <Navigate to="/" replace />;
@@ -124,7 +136,12 @@ function Console({
           </StatusPill>
           <Button
             variant="secondary"
-            onClick={() => void signOut().then(() => navigate('/', { replace: true }))}
+            onClick={() =>
+              void signOut().then(() => {
+                onSignedOut();
+                navigate('/', { replace: true });
+              })
+            }
           >
             Sign out
           </Button>

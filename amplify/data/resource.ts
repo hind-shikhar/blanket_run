@@ -89,6 +89,14 @@ const schema = a.schema({
     neededBy: a.string(),
     createdAt: a.string(),
     updatedAt: a.string(),
+    /**
+     * Written by amendRequest (§3.3). Added 18 Dec after a browser run showed
+     * the Amendment Card and the shelter's "Last change" line reading fields
+     * no layer declared. types.ts changed first, per the freeze rule above.
+     */
+    amendmentDiff: a.json(),
+    amendmentSummary: a.string(),
+    amendmentMaterial: a.boolean(),
   }),
 
   Run: a.customType({

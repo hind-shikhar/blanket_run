@@ -202,8 +202,10 @@ export function ShelterConsole({ session }: { session: Session }) {
                 <li key={r.requestId} className="border-t border-outline pt-gutter-md first:border-0 first:pt-0">
                   <div className="flex items-start justify-between gap-gutter-md">
                     <div className="min-w-0">
-                      <div className="flex items-center gap-gutter-sm">
-                        <p className="font-title text-title-md text-on-surface">{r.requestId}</p>
+                      {/* flex-wrap + nowrap on the id: at 390px the pills were
+                          pushing "R-YP-0001" into two lines mid-identifier. */}
+                      <div className="flex flex-wrap items-center gap-gutter-sm">
+                        <p className="font-title text-title-md text-on-surface whitespace-nowrap">{r.requestId}</p>
                         <StatusPill tone={TONE[r.status] ?? 'neutral'}>{pretty(r.status)}</StatusPill>
                         {r.priority === 'CRITICAL' && <StatusPill tone="critical">critical</StatusPill>}
                       </div>

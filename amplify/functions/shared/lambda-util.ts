@@ -33,26 +33,32 @@ export const ddb = DynamoDBDocumentClient.from(
 export const TABLE = process.env['BLANKET_RUN_TABLE'] ?? 'BlanketRun';
 
 /** The §6 envelope. `data` travels as AWSJSON, so it is stringified here once. */
+/** What AppSync accepts for an AWSJSON field. Mirrors Amplify's generated `Json`. */
+export type Json = string | number | boolean | object | unknown[] | null;
+
 export interface Envelope {
   ok: boolean;
-  data: string | null;
-  error: { code: string; message: string; context: string | null } | null;
+  /** AWSJSON. A plain value: AppSync does the JSON encoding, exactly once. */
+  data: Json;
+  error: { code: string; message: string; context: Json } | null;
 }
 
-export const ok = (data: unknown): Envelope => ({
+export const ok = (data: Json): Envelope => ({
   ok: true,
-  data: JSON.stringify(data),
+  // NOT JSON.stringify: AWSJSON is serialised by AppSync. Stringifying here
+  // double-encodes, and the client's JSON.parse then yields a string.
+  data,
   error: null,
 });
 
 export const fail = (
   code: ErrorCode | 'VALIDATION' | 'NOT_FOUND',
   message: string,
-  context?: unknown,
+  context?: Json,
 ): Envelope => ({
   ok: false,
   data: null,
-  error: { code, message, context: context === undefined ? null : JSON.stringify(context) },
+  error: { code, message, context: context === undefined ? null : context },
 });
 
 // ─── Ledger (§2 rule 2: every state change writes an event, same transaction) ─

@@ -34,6 +34,7 @@ import {
   signIn,
   signUp,
   startPasswordReset,
+  type Session,
 } from '../../session.js';
 import heroImg from '../../assets/hero-relief-van.webp';
 import iconVolunteer from '../../assets/role-volunteer.webp';
@@ -72,7 +73,7 @@ const SHELTER_LOCATIONS = SHELTERS.map((s) => ({ value: s.shelterId, label: s.na
 
 type Mode = 'signIn' | 'signUp' | 'verify' | 'forgot' | 'forgotVerify';
 
-export default function AuthScreen() {
+export default function AuthScreen({ onAuthenticated }: { onAuthenticated: (s: Session) => void }) {
   const navigate = useNavigate();
 
   const [mode, setMode] = useState<Mode>('signIn');
@@ -97,7 +98,13 @@ export default function AuthScreen() {
   const activeRole = ROLES.find((r) => r.value === role)!;
   const isSignUp = mode === 'signUp';
 
-  const go = (session: { role: Role }) => navigate(HOME_FOR[session.role], { replace: true });
+  // Hand the session UP before navigating. Navigating alone is not enough:
+  // App reads the session once on mount, so the route guard would still see
+  // null and send us right back here with the form cleared.
+  const go = (session: Session) => {
+    onAuthenticated(session);
+    navigate(HOME_FOR[session.role], { replace: true });
+  };
 
   async function run(fn: () => Promise<void>) {
     setBusy(true);

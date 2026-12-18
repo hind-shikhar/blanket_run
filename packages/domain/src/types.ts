@@ -133,6 +133,15 @@ export interface ShelterRequest {
   neededBy: string;
   createdAt: string;
   updatedAt: string;
+  /**
+   * Written by amendRequest (§3.3). Optional because a request that has never
+   * been edited carries none. The volunteer's Amendment Card and the shelter's
+   * "Last change" line are both fed from here -- they were reading fields that
+   * no layer declared, so they could never fill in.
+   */
+  amendmentDiff?: AmendmentDiffLine[];
+  amendmentSummary?: string;
+  amendmentMaterial?: boolean;
 }
 
 export interface Volunteer {

@@ -35,7 +35,7 @@ export function AppShell({
 
 export function BrandHeader({ subtitle = 'Fast winter relief, delivered.' }: { subtitle?: string }) {
   return (
-    <header className="flex items-center justify-center gap-gutter-sm pt-1">
+    <header className="flex items-center justify-center gap-gutter-sm pt-1 min-w-0">
       <div className="w-9 h-9 rounded-md bg-primary-container border border-outline flex items-center justify-center shadow-sm">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <path
@@ -51,9 +51,11 @@ export function BrandHeader({ subtitle = 'Fast winter relief, delivered.' }: { s
           />
         </svg>
       </div>
-      <div className="flex flex-col">
+      {/* min-w-0 + truncate: a console subtitle carries a name or an email,
+          and at 390px an email was wrapping mid-address under the wordmark. */}
+      <div className="flex flex-col min-w-0">
         <h1 className="font-headline text-headline-md text-on-surface">Blanket Run</h1>
-        <p className="font-body text-body-sm text-on-surface-muted">{subtitle}</p>
+        <p className="font-body text-body-sm text-on-surface-muted truncate" title={subtitle}>{subtitle}</p>
       </div>
     </header>
   );

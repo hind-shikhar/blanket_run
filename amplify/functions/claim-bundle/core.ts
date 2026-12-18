@@ -19,6 +19,7 @@ import {
   type DynamoDBDocumentClient,
 } from '@aws-sdk/lib-dynamodb';
 import { createHash, randomUUID } from 'node:crypto';
+import type { Json } from '../shared/lambda-util.js';
 import {
   key,
   gsi1,
@@ -44,8 +45,9 @@ import { withIdempotency } from './idempotency.js';
 export interface ClaimBundleResponse {
   ok: boolean;
   data: ClaimBundleOutput | null;
-  error: { code: string; message: string; context: string | null } | null;
-  alternatives: string | null;
+  error: { code: string; message: string; context: Json } | null;
+  /** AWSJSON. The array itself — AppSync encodes it once on the way out. */
+  alternatives: Json;
 }
 
 /**
@@ -103,9 +105,9 @@ export function makeClaimCore({ ddb, table, now = () => new Date(), newEventId =
       error: {
         code: result.error.code,
         message: result.error.message,
-        context: JSON.stringify(result.error.context ?? {}),
+        context: result.error.context ?? {},
       },
-      alternatives: JSON.stringify(alternatives),
+      alternatives,
     };
   }
 

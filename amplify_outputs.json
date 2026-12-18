@@ -409,6 +409,27 @@
               "type": "String",
               "isRequired": false,
               "attributes": []
+            },
+            "amendmentDiff": {
+              "name": "amendmentDiff",
+              "isArray": false,
+              "type": "AWSJSON",
+              "isRequired": false,
+              "attributes": []
+            },
+            "amendmentSummary": {
+              "name": "amendmentSummary",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false,
+              "attributes": []
+            },
+            "amendmentMaterial": {
+              "name": "amendmentMaterial",
+              "isArray": false,
+              "type": "Boolean",
+              "isRequired": false,
+              "attributes": []
             }
           }
         },

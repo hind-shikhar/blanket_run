@@ -14,7 +14,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Button, Card, StatusPill, Banner, cx } from '@blanket-run/ui';
 import {
-  listBoardBundles, listOpenNeeds, claimBundle, onBundleChanged,
+  listBoardBundles, listOpenNeeds, claimBundle, onClaimHappened,
   type BundleView, type RequestView, type BundleAlternativeView, type ApiError,
 } from '../../api.js';
 import type { Session } from '../../session.js';
@@ -33,7 +33,7 @@ const ago = (iso: string) => {
 
 /** What the volunteer sees when they lose. The whole reason §3.1 exists. */
 function LostClaimCard({
-  error, alternatives, onTakeInstead, onDismiss, busyId,
+  error, alternatives: rawAlternatives, onTakeInstead, onDismiss, busyId,
 }: {
   error: ApiError;
   alternatives: BundleAlternativeView[];
@@ -41,6 +41,11 @@ function LostClaimCard({
   onDismiss: () => void;
   busyId: string | null;
 }) {
+  // The recovery card is the ONE screen a volunteer sees at their worst
+  // moment. It must never be the thing that crashes: a malformed alternatives
+  // payload degrades to "no alternatives", it does not take the board down.
+  const alternatives = Array.isArray(rawAlternatives) ? rawAlternatives : [];
+
   const ctx = (error.context ?? {}) as {
     claimedByName?: string; claimedBy?: string; claimedAt?: string;
     availableQty?: number; requestedQty?: number; actualVersion?: number;
@@ -136,16 +141,20 @@ export function VolunteerBoard({ session }: { session: Session }) {
   useEffect(() => { void refresh(); }, [refresh]);
 
   // §W5.4 — a claimed bundle must leave this board within ~1s, for everyone.
+  // The event carries the claim, not the bundle (the subscription is .for() the
+  // claimBundle mutation), so drop the claimed one at once for an instant feel
+  // and refetch to pick up anything else that moved.
   useEffect(() => {
-    const off = onBundleChanged(CITY, (b) => {
-      setLive(true);
-      setBundles((prev) => {
-        const without = prev.filter((x) => x.bundleId !== b.bundleId);
-        return b.status === 'AVAILABLE' ? [b, ...without] : without;
-      });
-    });
+    const off = onClaimHappened(
+      CITY,
+      (claimedBundleId) => {
+        if (claimedBundleId) setBundles((prev) => prev.filter((x) => x.bundleId !== claimedBundleId));
+        void refresh();
+      },
+      setLive,
+    );
     return off;
-  }, []);
+  }, [refresh]);
 
   /**
    * A need is matched to a bundle by category coverage, then distance — §W4's
@@ -185,7 +194,7 @@ export function VolunteerBoard({ session }: { session: Session }) {
         setWon({ runId: res.data.runId, bundleId: b.bundleId });
         setBundles((prev) => prev.filter((x) => x.bundleId !== b.bundleId));
       } else {
-        setLost({ error: res.error, alternatives: res.alternatives ?? [] });
+        setLost({ error: res.error, alternatives: Array.isArray(res.alternatives) ? res.alternatives : [] });
       }
       void refresh();
     },
