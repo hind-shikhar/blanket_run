@@ -16,9 +16,11 @@
  *   4. "Forgot?" is wired to a real reset flow rather than being a dead link.
  *   5. The password rule is stated before it is enforced.
  */
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AppShell, BrandHeader, Button, Card, Input, Select, Banner, Tabs } from '@blanket-run/ui';
+import { HUBS } from '@blanket-run/fixtures/hubs';
+import { SHELTERS } from '@blanket-run/fixtures/shelters';
 import type { Role } from '@blanket-run/domain';
 import {
   BACKEND_READY,
@@ -48,12 +50,25 @@ const ROLES: ReadonlyArray<{ value: Role; label: string; icon: string; orgLabel:
   { value: 'hub', label: 'Collection Center', icon: iconHub, orgLabel: 'Center Name' },
 ];
 
-const LOCATIONS = [
-  { value: 'H-DWARKA-12', label: 'Dwarka Sector 12, New Delhi' },
-  { value: 'H-ROHINI-7', label: 'Rohini Sector 7, New Delhi' },
-  { value: 'H-LAJPAT-2', label: 'Lajpat Nagar II, New Delhi' },
-  { value: 'H-SAKET', label: 'Saket District Hub, New Delhi' },
-];
+/**
+ * Sourced from the fixtures, NOT hand-listed, and split by role.
+ *
+ * The Stitch export offers one list of four collection centres, because the
+ * export only ever draws the Collection Center role. Keeping that verbatim
+ * caused two real faults:
+ *
+ *   1. A shelter signing up was given a HUB id (H-DWARKA-12) as its orgId, and
+ *      ShelterConsole reads orgId as the shelterId — so it queried
+ *      SHELTER#H-DWARKA-12, which does not exist, and the shelter saw an empty
+ *      needs list with no error to explain it.
+ *   2. Two of the four options (H-LAJPAT-2, H-SAKET) are not hubs that exist.
+ *      Picking either produced an empty hub console.
+ *
+ * Reading the fixtures means a hub added by Kinjal appears here automatically
+ * and an id that does not exist cannot be offered at all.
+ */
+const HUB_LOCATIONS = HUBS.map((h) => ({ value: h.hubId, label: h.address }));
+const SHELTER_LOCATIONS = SHELTERS.map((s) => ({ value: s.shelterId, label: s.name }));
 
 type Mode = 'signIn' | 'signUp' | 'verify' | 'forgot' | 'forgotVerify';
 
@@ -65,7 +80,14 @@ export default function AuthScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
-  const [orgId, setOrgId] = useState(LOCATIONS[0]!.value);
+  const [orgId, setOrgId] = useState<string>(HUB_LOCATIONS[0]!.value);
+
+  // Switching role must move orgId to that role's own list. Without this a
+  // shelter keeps whatever hub was selected first and signs up pointing at it.
+  useEffect(() => {
+    if (role === 'shelter') setOrgId(SHELTER_LOCATIONS[0]!.value);
+    else if (role === 'hub') setOrgId(HUB_LOCATIONS[0]!.value);
+  }, [role]);
   const [code, setCode] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -311,9 +333,9 @@ export default function AuthScreen() {
                   who drives between all of them. Shown for hub and shelter only. */}
               {role !== 'volunteer' && (
                 <Select
-                  label="Location"
+                  label={role === 'shelter' ? 'Which shelter' : 'Location'}
                   name="org-id"
-                  options={LOCATIONS}
+                  options={role === 'shelter' ? SHELTER_LOCATIONS : HUB_LOCATIONS}
                   value={orgId}
                   onChange={(e) => setOrgId(e.target.value)}
                 />
