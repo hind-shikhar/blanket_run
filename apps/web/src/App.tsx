@@ -10,6 +10,7 @@ import { Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import { AppShell, BrandHeader, Button, Card, Banner, StatusPill } from '@blanket-run/ui';
 import type { Role } from '@blanket-run/domain';
 import AuthScreen from './routes/auth/AuthScreen.js';
+import HubConsole from './routes/hub/HubConsole.js';
 import { currentSession, signOut, HOME_FOR, type Session } from './session.js';
 
 export default function App() {
@@ -27,7 +28,7 @@ export default function App() {
         path="/"
         element={session ? <Navigate to={HOME_FOR[session.role]} replace /> : <AuthScreen />}
       />
-      <Route path="/hub/*" element={<Guard role="hub" session={session}><ConsolePlaceholder owner="Kinjal" role="hub" session={session} /></Guard>} />
+      <Route path="/hub/*" element={<Guard role="hub" session={session}>{session && <HubConsole session={session} />}</Guard>} />
       <Route path="/shelter/*" element={<Guard role="shelter" session={session}><ConsolePlaceholder owner="Parth" role="shelter" session={session} /></Guard>} />
       <Route path="/volunteer/*" element={<Guard role="volunteer" session={session}><ConsolePlaceholder owner="Aaryaa" role="volunteer" session={session} /></Guard>} />
       <Route path="*" element={<Navigate to="/" replace />} />

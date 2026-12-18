@@ -1,35 +1,28 @@
 /**
- * amplify/functions/create-bundle/handler.ts
+ * amplify/functions/create-bundle/handler.ts — W2 bundle building.
  *
- * OWNER: Kinjal — W2 bundle building.
- *
- * ── STUB ──────────────────────────────────────────────────────────────────
- * Scaffolded by Shikhar on 18 Dec so that amplify/data/resource.ts could be
- * deployed and FROZEN (§12) without blocking on anyone's feature work. The
- * contract — arguments, return shape, error codes — is already fixed; only the
- * body below is yours to write.
- *
- * Transaction: ADD available -qty, allocated +qty on each STOCK# row (condition available >= qty), create BUNDLE# with status=AVAILABLE version=0 and GSI1PK=STATUS#AVAILABLE#<city>, plus a BUNDLE_CREATED ledger event. Failure: INSUFFICIENT_STOCK with the real available figure so the UI can offer to cap the bundle.
- *
- * Rules this body must obey (§2):
- *   1. Never `SET stock = x`. Only `ADD stock ±delta` with a ConditionExpression.
- *   2. Every state change writes a LEDGER# event in the SAME transaction.
- *   4. Reality wins over plan.
- *   §9. Touch ONE key prefix. Only claim-bundle may cross prefixes.
- *
- * Use packages/domain's `key` / `gsi1` builders. Never hand-write a key string.
+ * Thin Lambda boundary: builds DynamoDBDocumentClient, reads BLANKET_RUN_TABLE,
+ * and delegates to core.ts.
  */
 
+import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
+import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
+import { TABLE_ENV } from '@blanket-run/domain';
 import type { Schema } from '../../data/resource.js';
+import { makeCreateBundleCore } from './core.js';
 
-export const handler: Schema['createBundle']['functionHandler'] = async () => {
-  return {
-    ok: false,
-    data: null,
-    error: {
-      code: 'NOT_IMPLEMENTED',
-      message: 'createBundle is not implemented yet — owner: Kinjal (W2 bundle building).',
-      context: null,
-    },
-  };
-};
+const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({}), {
+  marshallOptions: { removeUndefinedValues: true },
+});
+
+const core = makeCreateBundleCore({
+  ddb,
+  table: process.env[TABLE_ENV] as string,
+});
+
+export const handler: Schema['createBundle']['functionHandler'] = async (event) =>
+  core.createBundle({
+    hubId: event.arguments.hubId,
+    items: event.arguments.items as string,
+    actor: event.arguments.actor ?? undefined,
+  });
