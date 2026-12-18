@@ -1,0 +1,1201 @@
+{
+  "auth": {
+    "user_pool_id": "ap-south-1_HlLdYDwPt",
+    "aws_region": "ap-south-1",
+    "user_pool_client_id": "6f3b7hn51n611a42dass91k4hd",
+    "identity_pool_id": "ap-south-1:d746083f-eecb-4946-8d36-1ca077c03745",
+    "mfa_methods": [],
+    "standard_required_attributes": [
+      "email"
+    ],
+    "username_attributes": [
+      "email"
+    ],
+    "user_verification_types": [
+      "email"
+    ],
+    "groups": [],
+    "mfa_configuration": "NONE",
+    "password_policy": {
+      "min_length": 8,
+      "require_lowercase": true,
+      "require_numbers": true,
+      "require_symbols": true,
+      "require_uppercase": true
+    },
+    "unauthenticated_identities_enabled": true
+  },
+  "data": {
+    "url": "https://bzywxjh5c5gdpdy2tr5des7oc4.appsync-api.ap-south-1.amazonaws.com/graphql",
+    "aws_region": "ap-south-1",
+    "default_authorization_type": "AMAZON_COGNITO_USER_POOLS",
+    "authorization_types": [
+      "AWS_IAM"
+    ],
+    "model_introspection": {
+      "version": 1,
+      "models": {},
+      "enums": {},
+      "nonModels": {
+        "Hub": {
+          "name": "Hub",
+          "fields": {
+            "hubId": {
+              "name": "hubId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true,
+              "attributes": []
+            },
+            "name": {
+              "name": "name",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true,
+              "attributes": []
+            },
+            "address": {
+              "name": "address",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false,
+              "attributes": []
+            },
+            "city": {
+              "name": "city",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true,
+              "attributes": []
+            },
+            "lat": {
+              "name": "lat",
+              "isArray": false,
+              "type": "Float",
+              "isRequired": false,
+              "attributes": []
+            },
+            "lng": {
+              "name": "lng",
+              "isArray": false,
+              "type": "Float",
+              "isRequired": false,
+              "attributes": []
+            },
+            "hours": {
+              "name": "hours",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false,
+              "attributes": []
+            },
+            "contact": {
+              "name": "contact",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false,
+              "attributes": []
+            },
+            "capacity": {
+              "name": "capacity",
+              "isArray": false,
+              "type": "Int",
+              "isRequired": false,
+              "attributes": []
+            }
+          }
+        },
+        "HubStock": {
+          "name": "HubStock",
+          "fields": {
+            "hubId": {
+              "name": "hubId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true,
+              "attributes": []
+            },
+            "category": {
+              "name": "category",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true,
+              "attributes": []
+            },
+            "size": {
+              "name": "size",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true,
+              "attributes": []
+            },
+            "available": {
+              "name": "available",
+              "isArray": false,
+              "type": "Int",
+              "isRequired": true,
+              "attributes": []
+            },
+            "allocated": {
+              "name": "allocated",
+              "isArray": false,
+              "type": "Int",
+              "isRequired": true,
+              "attributes": []
+            },
+            "committed": {
+              "name": "committed",
+              "isArray": false,
+              "type": "Int",
+              "isRequired": true,
+              "attributes": []
+            },
+            "version": {
+              "name": "version",
+              "isArray": false,
+              "type": "Int",
+              "isRequired": true,
+              "attributes": []
+            }
+          }
+        },
+        "Bundle": {
+          "name": "Bundle",
+          "fields": {
+            "bundleId": {
+              "name": "bundleId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true,
+              "attributes": []
+            },
+            "hubId": {
+              "name": "hubId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true,
+              "attributes": []
+            },
+            "city": {
+              "name": "city",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true,
+              "attributes": []
+            },
+            "code": {
+              "name": "code",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true,
+              "attributes": []
+            },
+            "items": {
+              "name": "items",
+              "isArray": false,
+              "type": "AWSJSON",
+              "isRequired": true,
+              "attributes": []
+            },
+            "totalQty": {
+              "name": "totalQty",
+              "isArray": false,
+              "type": "Int",
+              "isRequired": true,
+              "attributes": []
+            },
+            "status": {
+              "name": "status",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true,
+              "attributes": []
+            },
+            "version": {
+              "name": "version",
+              "isArray": false,
+              "type": "Int",
+              "isRequired": true,
+              "attributes": []
+            },
+            "createdAt": {
+              "name": "createdAt",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false,
+              "attributes": []
+            },
+            "updatedAt": {
+              "name": "updatedAt",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false,
+              "attributes": []
+            },
+            "claimedBy": {
+              "name": "claimedBy",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false,
+              "attributes": []
+            },
+            "claimedByName": {
+              "name": "claimedByName",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false,
+              "attributes": []
+            },
+            "claimedAt": {
+              "name": "claimedAt",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false,
+              "attributes": []
+            }
+          }
+        },
+        "Shelter": {
+          "name": "Shelter",
+          "fields": {
+            "shelterId": {
+              "name": "shelterId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true,
+              "attributes": []
+            },
+            "name": {
+              "name": "name",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true,
+              "attributes": []
+            },
+            "address": {
+              "name": "address",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false,
+              "attributes": []
+            },
+            "city": {
+              "name": "city",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true,
+              "attributes": []
+            },
+            "lat": {
+              "name": "lat",
+              "isArray": false,
+              "type": "Float",
+              "isRequired": false,
+              "attributes": []
+            },
+            "lng": {
+              "name": "lng",
+              "isArray": false,
+              "type": "Float",
+              "isRequired": false,
+              "attributes": []
+            },
+            "contact": {
+              "name": "contact",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false,
+              "attributes": []
+            },
+            "beds": {
+              "name": "beds",
+              "isArray": false,
+              "type": "Int",
+              "isRequired": false,
+              "attributes": []
+            }
+          }
+        },
+        "ShelterRequest": {
+          "name": "ShelterRequest",
+          "fields": {
+            "requestId": {
+              "name": "requestId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true,
+              "attributes": []
+            },
+            "shelterId": {
+              "name": "shelterId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true,
+              "attributes": []
+            },
+            "city": {
+              "name": "city",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true,
+              "attributes": []
+            },
+            "items": {
+              "name": "items",
+              "isArray": false,
+              "type": "AWSJSON",
+              "isRequired": true,
+              "attributes": []
+            },
+            "requestedQty": {
+              "name": "requestedQty",
+              "isArray": false,
+              "type": "Int",
+              "isRequired": true,
+              "attributes": []
+            },
+            "committedQty": {
+              "name": "committedQty",
+              "isArray": false,
+              "type": "Int",
+              "isRequired": true,
+              "attributes": []
+            },
+            "deliveredQty": {
+              "name": "deliveredQty",
+              "isArray": false,
+              "type": "Int",
+              "isRequired": true,
+              "attributes": []
+            },
+            "priority": {
+              "name": "priority",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true,
+              "attributes": []
+            },
+            "status": {
+              "name": "status",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true,
+              "attributes": []
+            },
+            "version": {
+              "name": "version",
+              "isArray": false,
+              "type": "Int",
+              "isRequired": true,
+              "attributes": []
+            },
+            "neededBy": {
+              "name": "neededBy",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false,
+              "attributes": []
+            },
+            "createdAt": {
+              "name": "createdAt",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false,
+              "attributes": []
+            },
+            "updatedAt": {
+              "name": "updatedAt",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false,
+              "attributes": []
+            }
+          }
+        },
+        "Run": {
+          "name": "Run",
+          "fields": {
+            "runId": {
+              "name": "runId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true,
+              "attributes": []
+            },
+            "volunteerId": {
+              "name": "volunteerId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true,
+              "attributes": []
+            },
+            "status": {
+              "name": "status",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true,
+              "attributes": []
+            },
+            "hubId": {
+              "name": "hubId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true,
+              "attributes": []
+            },
+            "shelterId": {
+              "name": "shelterId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true,
+              "attributes": []
+            },
+            "bundleId": {
+              "name": "bundleId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true,
+              "attributes": []
+            },
+            "requestId": {
+              "name": "requestId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true,
+              "attributes": []
+            },
+            "stops": {
+              "name": "stops",
+              "isArray": false,
+              "type": "AWSJSON",
+              "isRequired": false,
+              "attributes": []
+            },
+            "snapshotItems": {
+              "name": "snapshotItems",
+              "isArray": false,
+              "type": "AWSJSON",
+              "isRequired": false,
+              "attributes": []
+            },
+            "requestVersionSeen": {
+              "name": "requestVersionSeen",
+              "isArray": false,
+              "type": "Int",
+              "isRequired": false,
+              "attributes": []
+            },
+            "startedAt": {
+              "name": "startedAt",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false,
+              "attributes": []
+            },
+            "deliveredAt": {
+              "name": "deliveredAt",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false,
+              "attributes": []
+            }
+          }
+        },
+        "LedgerEvent": {
+          "name": "LedgerEvent",
+          "fields": {
+            "eventId": {
+              "name": "eventId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true,
+              "attributes": []
+            },
+            "type": {
+              "name": "type",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true,
+              "attributes": []
+            },
+            "hubId": {
+              "name": "hubId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true,
+              "attributes": []
+            },
+            "sku": {
+              "name": "sku",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false,
+              "attributes": []
+            },
+            "delta": {
+              "name": "delta",
+              "isArray": false,
+              "type": "Int",
+              "isRequired": false,
+              "attributes": []
+            },
+            "actor": {
+              "name": "actor",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false,
+              "attributes": []
+            },
+            "runId": {
+              "name": "runId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false,
+              "attributes": []
+            },
+            "bundleId": {
+              "name": "bundleId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false,
+              "attributes": []
+            },
+            "requestId": {
+              "name": "requestId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false,
+              "attributes": []
+            },
+            "at": {
+              "name": "at",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false,
+              "attributes": []
+            },
+            "reason": {
+              "name": "reason",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false,
+              "attributes": []
+            }
+          }
+        },
+        "AppError": {
+          "name": "AppError",
+          "fields": {
+            "code": {
+              "name": "code",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true,
+              "attributes": []
+            },
+            "message": {
+              "name": "message",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true,
+              "attributes": []
+            },
+            "context": {
+              "name": "context",
+              "isArray": false,
+              "type": "AWSJSON",
+              "isRequired": false,
+              "attributes": []
+            }
+          }
+        },
+        "ClaimBundleData": {
+          "name": "ClaimBundleData",
+          "fields": {
+            "runId": {
+              "name": "runId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true,
+              "attributes": []
+            },
+            "bundleId": {
+              "name": "bundleId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true,
+              "attributes": []
+            },
+            "requestId": {
+              "name": "requestId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true,
+              "attributes": []
+            },
+            "claimedAt": {
+              "name": "claimedAt",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true,
+              "attributes": []
+            },
+            "replayed": {
+              "name": "replayed",
+              "isArray": false,
+              "type": "Boolean",
+              "isRequired": true,
+              "attributes": []
+            }
+          }
+        },
+        "ClaimBundleResult": {
+          "name": "ClaimBundleResult",
+          "fields": {
+            "ok": {
+              "name": "ok",
+              "isArray": false,
+              "type": "Boolean",
+              "isRequired": true,
+              "attributes": []
+            },
+            "data": {
+              "name": "data",
+              "isArray": false,
+              "type": {
+                "nonModel": "ClaimBundleData"
+              },
+              "isRequired": false,
+              "attributes": []
+            },
+            "error": {
+              "name": "error",
+              "isArray": false,
+              "type": {
+                "nonModel": "AppError"
+              },
+              "isRequired": false,
+              "attributes": []
+            },
+            "alternatives": {
+              "name": "alternatives",
+              "isArray": false,
+              "type": "AWSJSON",
+              "isRequired": false,
+              "attributes": []
+            }
+          }
+        },
+        "MutationResult": {
+          "name": "MutationResult",
+          "fields": {
+            "ok": {
+              "name": "ok",
+              "isArray": false,
+              "type": "Boolean",
+              "isRequired": true,
+              "attributes": []
+            },
+            "data": {
+              "name": "data",
+              "isArray": false,
+              "type": "AWSJSON",
+              "isRequired": false,
+              "attributes": []
+            },
+            "error": {
+              "name": "error",
+              "isArray": false,
+              "type": {
+                "nonModel": "AppError"
+              },
+              "isRequired": false,
+              "attributes": []
+            }
+          }
+        }
+      },
+      "queries": {
+        "listHubs": {
+          "name": "listHubs",
+          "isArray": true,
+          "type": {
+            "nonModel": "Hub"
+          },
+          "isRequired": false,
+          "isArrayNullable": true,
+          "arguments": {
+            "city": {
+              "name": "city",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false
+            }
+          }
+        },
+        "listHubStock": {
+          "name": "listHubStock",
+          "isArray": true,
+          "type": {
+            "nonModel": "HubStock"
+          },
+          "isRequired": false,
+          "isArrayNullable": true,
+          "arguments": {
+            "hubId": {
+              "name": "hubId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            }
+          }
+        },
+        "listBundles": {
+          "name": "listBundles",
+          "isArray": true,
+          "type": {
+            "nonModel": "Bundle"
+          },
+          "isRequired": false,
+          "isArrayNullable": true,
+          "arguments": {
+            "hubId": {
+              "name": "hubId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false
+            }
+          }
+        },
+        "listBoardBundles": {
+          "name": "listBoardBundles",
+          "isArray": true,
+          "type": {
+            "nonModel": "Bundle"
+          },
+          "isRequired": false,
+          "isArrayNullable": true,
+          "arguments": {
+            "city": {
+              "name": "city",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            },
+            "status": {
+              "name": "status",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false
+            }
+          }
+        },
+        "listRequests": {
+          "name": "listRequests",
+          "isArray": true,
+          "type": {
+            "nonModel": "ShelterRequest"
+          },
+          "isRequired": false,
+          "isArrayNullable": true,
+          "arguments": {
+            "shelterId": {
+              "name": "shelterId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            }
+          }
+        },
+        "listOpenNeeds": {
+          "name": "listOpenNeeds",
+          "isArray": true,
+          "type": {
+            "nonModel": "ShelterRequest"
+          },
+          "isRequired": false,
+          "isArrayNullable": true,
+          "arguments": {
+            "city": {
+              "name": "city",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            }
+          }
+        },
+        "listRuns": {
+          "name": "listRuns",
+          "isArray": true,
+          "type": {
+            "nonModel": "Run"
+          },
+          "isRequired": false,
+          "isArrayNullable": true,
+          "arguments": {
+            "volunteerId": {
+              "name": "volunteerId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            },
+            "status": {
+              "name": "status",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false
+            }
+          }
+        },
+        "listLedger": {
+          "name": "listLedger",
+          "isArray": true,
+          "type": {
+            "nonModel": "LedgerEvent"
+          },
+          "isRequired": false,
+          "isArrayNullable": true,
+          "arguments": {
+            "hubId": {
+              "name": "hubId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            },
+            "limit": {
+              "name": "limit",
+              "isArray": false,
+              "type": "Int",
+              "isRequired": false
+            }
+          }
+        }
+      },
+      "mutations": {
+        "claimBundle": {
+          "name": "claimBundle",
+          "isArray": false,
+          "type": {
+            "nonModel": "ClaimBundleResult"
+          },
+          "isRequired": false,
+          "arguments": {
+            "bundleId": {
+              "name": "bundleId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            },
+            "hubId": {
+              "name": "hubId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            },
+            "requestId": {
+              "name": "requestId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            },
+            "shelterId": {
+              "name": "shelterId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            },
+            "volunteerId": {
+              "name": "volunteerId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            },
+            "volunteerName": {
+              "name": "volunteerName",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false
+            },
+            "qty": {
+              "name": "qty",
+              "isArray": false,
+              "type": "Int",
+              "isRequired": true
+            },
+            "expectedBundleVersion": {
+              "name": "expectedBundleVersion",
+              "isArray": false,
+              "type": "Int",
+              "isRequired": true
+            },
+            "expectedRequestVersion": {
+              "name": "expectedRequestVersion",
+              "isArray": false,
+              "type": "Int",
+              "isRequired": true
+            },
+            "idempotencyKey": {
+              "name": "idempotencyKey",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            }
+          }
+        },
+        "createDonationIntake": {
+          "name": "createDonationIntake",
+          "isArray": false,
+          "type": {
+            "nonModel": "MutationResult"
+          },
+          "isRequired": false,
+          "arguments": {
+            "hubId": {
+              "name": "hubId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            },
+            "category": {
+              "name": "category",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            },
+            "size": {
+              "name": "size",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            },
+            "condition": {
+              "name": "condition",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            },
+            "qty": {
+              "name": "qty",
+              "isArray": false,
+              "type": "Int",
+              "isRequired": true
+            },
+            "actor": {
+              "name": "actor",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false
+            }
+          }
+        },
+        "createBundle": {
+          "name": "createBundle",
+          "isArray": false,
+          "type": {
+            "nonModel": "MutationResult"
+          },
+          "isRequired": false,
+          "arguments": {
+            "hubId": {
+              "name": "hubId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            },
+            "items": {
+              "name": "items",
+              "isArray": false,
+              "type": "AWSJSON",
+              "isRequired": true
+            },
+            "actor": {
+              "name": "actor",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false
+            }
+          }
+        },
+        "createRequest": {
+          "name": "createRequest",
+          "isArray": false,
+          "type": {
+            "nonModel": "MutationResult"
+          },
+          "isRequired": false,
+          "arguments": {
+            "shelterId": {
+              "name": "shelterId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            },
+            "items": {
+              "name": "items",
+              "isArray": false,
+              "type": "AWSJSON",
+              "isRequired": true
+            },
+            "priority": {
+              "name": "priority",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            },
+            "neededBy": {
+              "name": "neededBy",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false
+            },
+            "actor": {
+              "name": "actor",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false
+            }
+          }
+        },
+        "amendRequest": {
+          "name": "amendRequest",
+          "isArray": false,
+          "type": {
+            "nonModel": "MutationResult"
+          },
+          "isRequired": false,
+          "arguments": {
+            "shelterId": {
+              "name": "shelterId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            },
+            "requestId": {
+              "name": "requestId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            },
+            "items": {
+              "name": "items",
+              "isArray": false,
+              "type": "AWSJSON",
+              "isRequired": true
+            },
+            "expectedVersion": {
+              "name": "expectedVersion",
+              "isArray": false,
+              "type": "Int",
+              "isRequired": true
+            },
+            "actor": {
+              "name": "actor",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false
+            }
+          }
+        },
+        "confirmDelivery": {
+          "name": "confirmDelivery",
+          "isArray": false,
+          "type": {
+            "nonModel": "MutationResult"
+          },
+          "isRequired": false,
+          "arguments": {
+            "runId": {
+              "name": "runId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            },
+            "volunteerId": {
+              "name": "volunteerId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            },
+            "shelterId": {
+              "name": "shelterId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            },
+            "requestId": {
+              "name": "requestId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            },
+            "hubId": {
+              "name": "hubId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            },
+            "deliveredItems": {
+              "name": "deliveredItems",
+              "isArray": false,
+              "type": "AWSJSON",
+              "isRequired": true
+            },
+            "receivedBy": {
+              "name": "receivedBy",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false
+            },
+            "requestVersionSeen": {
+              "name": "requestVersionSeen",
+              "isArray": false,
+              "type": "Int",
+              "isRequired": false
+            }
+          }
+        }
+      },
+      "subscriptions": {
+        "onBundleChanged": {
+          "name": "onBundleChanged",
+          "isArray": false,
+          "type": {
+            "nonModel": "ClaimBundleResult"
+          },
+          "isRequired": false,
+          "arguments": {
+            "city": {
+              "name": "city",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false
+            }
+          }
+        },
+        "onRequestAmended": {
+          "name": "onRequestAmended",
+          "isArray": false,
+          "type": {
+            "nonModel": "MutationResult"
+          },
+          "isRequired": false,
+          "arguments": {
+            "requestId": {
+              "name": "requestId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false
+            }
+          }
+        }
+      }
+    }
+  },
+  "version": "1.5",
+  "custom": {
+    "blanketRunTableName": "BlanketRun",
+    "blanketRunTableArn": "arn:aws:dynamodb:ap-south-1:850401152192:table/BlanketRun",
+    "claimBundleFunctionName": "amplify-blanketrun-Shikha-claimbundlelambda7F99460-57S026Fj0QUl",
+    "region": "ap-south-1"
+  }
+}
