@@ -29,6 +29,7 @@ import {
   type ShelterRequest,
   type Shelter,
   type Hub,
+  type RunStop,
   type BundleAlternative,
   type ClaimBundleInput,
   type ClaimBundleOutput,
@@ -110,13 +111,20 @@ export function makeClaimCore({ ddb, table, now = () => new Date(), newEventId =
 
   async function runClaim(a: ClaimBundleInput): Promise<Result<ClaimBundleOutput>> {
     // Server-side read. Never trust the client for an invariant bound.
-    const [bundleRes, requestRes] = await Promise.all([
+    // Hub and shelter come along for the ride because the run's stops are
+    // EMBEDDED in the run item (§5) and need real addresses. Four Gets, one
+    // round trip, no second index.
+    const [bundleRes, requestRes, hubRes, shelterRes] = await Promise.all([
       ddb.send(new GetCommand({ TableName: table, Key: key.bundle(a.hubId, a.bundleId) })),
       ddb.send(new GetCommand({ TableName: table, Key: key.request(a.shelterId, a.requestId) })),
+      ddb.send(new GetCommand({ TableName: table, Key: key.hub(a.hubId) })),
+      ddb.send(new GetCommand({ TableName: table, Key: key.shelter(a.shelterId) })),
     ]);
 
     const bundle = bundleRes.Item as Bundle | undefined;
     const request = requestRes.Item as ShelterRequest | undefined;
+    const hub = hubRes.Item as Hub | undefined;
+    const shelter = shelterRes.Item as Shelter | undefined;
 
     if (!bundle) return failure('ALREADY_CLAIMED', { bundleId: a.bundleId });
     if (!request) return failure('REQUEST_CHANGED', { requestId: a.requestId });
@@ -129,7 +137,28 @@ export function makeClaimCore({ ddb, table, now = () => new Date(), newEventId =
     const iso = now().toISOString();
     const runId = runIdFor(a.idempotencyKey);
 
+    // Pickup then drop, in the order the volunteer drives them. Addresses are
+    // copied, not referenced: a run is a record of what was agreed, and a hub
+    // that later changes its address must not silently rewrite yesterday's run.
+    const stops: RunStop[] = [
+      {
+        kind: 'PICKUP',
+        hubId: a.hubId,
+        address: hub?.address ?? a.hubId,
+        lat: hub?.lat ?? 0,
+        lng: hub?.lng ?? 0,
+      },
+      {
+        kind: 'DROP',
+        shelterId: a.shelterId,
+        address: shelter?.address ?? a.shelterId,
+        lat: shelter?.lat ?? 0,
+        lng: shelter?.lng ?? 0,
+      },
+    ];
+
     const tx = buildClaimTransaction({
+      stops,
       bundleId: a.bundleId,
       hubId: a.hubId,
       city: bundle.city,

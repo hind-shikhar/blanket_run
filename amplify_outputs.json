@@ -1196,6 +1196,11 @@
     "blanketRunTableName": "BlanketRun",
     "blanketRunTableArn": "arn:aws:dynamodb:ap-south-1:850401152192:table/BlanketRun",
     "claimBundleFunctionName": "amplify-blanketrun-Shikha-claimbundlelambda7F99460-57S026Fj0QUl",
+    "createDonationIntakeFunctionName": "amplify-blanketrun-Shikha-donationintakelambdaB93B-5in7QkeLBmcp",
+    "createBundleFunctionName": "amplify-blanketrun-Shikha-createbundlelambda9027FD-1UXXDyjbQorh",
+    "createRequestFunctionName": "amplify-blanketrun-Shikha-createrequestlambdaD56C6-aytsWvIf8iF6",
+    "amendRequestFunctionName": "amplify-blanketrun-Shikha-amendrequestlambda51EE18-lIkU6Gr6KqA6",
+    "confirmDeliveryFunctionName": "amplify-blanketrun-Shikha-confirmdeliverylambdaB7E-vfNcxjw3yYth",
     "region": "ap-south-1"
   }
 }

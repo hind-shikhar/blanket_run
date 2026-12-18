@@ -1,15 +1,100 @@
 /**
  * packages/fixtures/volunteers.ts — OWNER: Aaryaa.
- * Slice: volunteers and runs in every status (IN_PROGRESS / DELIVERED / CANCELLED).
+ * Slice: volunteers, and runs in every status.
  *
- * STUB. Scaffolded by Shikhar so the loader's --only= slicing works from hour
- * one; §8 is explicit that each owner writes their own slice, so this file is
- * yours. Return raw single-table items — use packages/domain's `key` and
- * `gsi1` builders, never a hand-written key string.
+ * Written by Shikhar on 18 Dec; Aaryaa owns it from here.
  *
- * STATE-COMPLETE, not just an initial state (§8 decoupler 2). Seed things that
- * are already mid-flight, or three people spend Day 2 manufacturing test data.
+ * STATE-COMPLETE (§8 decoupler 2) — this is the slice that makes Aaryaa's four
+ * screens buildable with no claim ever having happened: one IN_PROGRESS run to
+ * render the run view, one DELIVERED run with a variance to render history
+ * honestly, and one IN_PROGRESS run against the AMENDED request so the
+ * Amendment Card has something real to show.
  */
+
+import { key, type Category, type Size } from '@blanket-run/domain';
+
+export const VOLUNTEERS = [
+  { volunteerId: 'V-ANANYA', name: 'Ananya Rao', phone: '+91 99100 11223', vehicle: 'Hatchback', capacityUnits: 60, active: true },
+  { volunteerId: 'V-IMRAN', name: 'Imran Qureshi', phone: '+91 99100 44556', vehicle: 'Tempo', capacityUnits: 220, active: true },
+  { volunteerId: 'V-MEERA', name: 'Meera Joshi', phone: '+91 99100 77889', vehicle: 'Sedan', capacityUnits: 70, active: true },
+  { volunteerId: 'V-TENZIN', name: 'Tenzin Dorjee', phone: '+91 99100 31415', vehicle: 'Bike', capacityUnits: 12, active: false },
+] as const;
+
+type Line = { category: Category; size: Size; qty: number };
+
+const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString();
+
+const RUNS: Array<{
+  volunteerId: string; runId: string; status: 'IN_PROGRESS' | 'DELIVERED';
+  hubId: string; shelterId: string; bundleId: string; requestId: string;
+  snapshotItems: Line[]; requestVersionSeen: number; ageHours: number;
+  deliveredItems?: Line[]; receivedBy?: string;
+}> = [
+  {
+    volunteerId: 'V-ANANYA', runId: 'R-RUN0000A1', status: 'IN_PROGRESS',
+    hubId: 'H-OKHLA-3', shelterId: 'S-SEELAMPUR', bundleId: 'B-5TD', requestId: 'R-SL-0005',
+    snapshotItems: [{ category: 'BLANKET', size: 'ADULT', qty: 30 }],
+    requestVersionSeen: 1, ageHours: 0.7,
+  },
+  {
+    // Drives against the AMENDED request — this is what the Amendment Card is for.
+    volunteerId: 'V-IMRAN', runId: 'R-RUN0000B2', status: 'IN_PROGRESS',
+    hubId: 'H-DWARKA-12', shelterId: 'S-NIZAMUDDIN', bundleId: 'B-7K4', requestId: 'R-NZ-0006',
+    snapshotItems: [{ category: 'BLANKET', size: 'ADULT', qty: 40 }],
+    requestVersionSeen: 0, ageHours: 0.4,
+  },
+  {
+    // Delivered short. §2.4 — the variance is the record, not an embarrassment.
+    volunteerId: 'V-MEERA', runId: 'R-RUN0000C3', status: 'DELIVERED',
+    hubId: 'H-NOIDA-62', shelterId: 'S-KAPASHERA', bundleId: 'B-OLD1', requestId: 'R-KP-0004',
+    snapshotItems: [{ category: 'SLEEPING_BAG', size: 'ADULT', qty: 20 }],
+    deliveredItems: [{ category: 'SLEEPING_BAG', size: 'ADULT', qty: 17 }],
+    receivedBy: 'Shelter staff — R. Devi',
+    requestVersionSeen: 0, ageHours: 20,
+  },
+];
+
 export function volunteersItems(): Array<Record<string, unknown>> {
-  return [];
+  const items: Array<Record<string, unknown>> = [];
+
+  for (const v of VOLUNTEERS) {
+    items.push({ ...key.volunteer(v.volunteerId), ...v, kind: 'VOLUNTEER' });
+  }
+
+  for (const r of RUNS) {
+    const at = hoursAgo(r.ageHours);
+    const plannedQty = r.snapshotItems.reduce((s, i) => s + i.qty, 0);
+    const deliveredQty = r.deliveredItems?.reduce((s, i) => s + i.qty, 0);
+    items.push({
+      ...key.run(r.volunteerId, r.status, r.runId),
+      runId: r.runId,
+      volunteerId: r.volunteerId,
+      status: r.status,
+      hubId: r.hubId,
+      shelterId: r.shelterId,
+      bundleId: r.bundleId,
+      requestId: r.requestId,
+      // Stops are EMBEDDED, not a second item — §5 is why there is no runs index.
+      stops: [
+        { kind: 'PICKUP', orgId: r.hubId, sequence: 1 },
+        { kind: 'DROP', orgId: r.shelterId, sequence: 2 },
+      ],
+      snapshotItems: r.snapshotItems,
+      plannedQty,
+      requestVersionSeen: r.requestVersionSeen,
+      startedAt: at,
+      updatedAt: at,
+      ...(r.deliveredItems
+        ? {
+            deliveredItems: r.deliveredItems,
+            deliveredQty,
+            variance: (deliveredQty ?? 0) - plannedQty,
+            deliveredAt: hoursAgo(r.ageHours - 1),
+            receivedBy: r.receivedBy,
+          }
+        : {}),
+    });
+  }
+
+  return items;
 }

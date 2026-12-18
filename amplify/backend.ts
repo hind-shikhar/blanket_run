@@ -120,7 +120,15 @@ backend.addOutput({
   custom: {
     blanketRunTableName: table.tableName,
     blanketRunTableArn: table.tableArn,
+    // Every function name, not just claimBundle: scripts/golden-path.ts drives
+    // the whole chain by direct invoke, and the team needs the names to tail
+    // logs without digging through the CloudFormation console.
     claimBundleFunctionName: backend.claimBundle.resources.lambda.functionName,
+    createDonationIntakeFunctionName: backend.createDonationIntake.resources.lambda.functionName,
+    createBundleFunctionName: backend.createBundle.resources.lambda.functionName,
+    createRequestFunctionName: backend.createRequest.resources.lambda.functionName,
+    amendRequestFunctionName: backend.amendRequest.resources.lambda.functionName,
+    confirmDeliveryFunctionName: backend.confirmDelivery.resources.lambda.functionName,
     region: stack.region,
   },
 });

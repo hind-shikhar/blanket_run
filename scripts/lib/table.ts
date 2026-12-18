@@ -1,14 +1,17 @@
 /**
- * Resolve the deployed table name and region from amplify_outputs.json, which
- * `npx ampx sandbox` writes at the repo root (and .gitignore keeps out of git).
+ * Resolve the deployed backend's custom outputs from amplify_outputs.json,
+ * which `npx ampx sandbox` writes at the repo root.
+ *
+ * Returns the whole `custom` block rather than a hand-picked subset. The
+ * earlier version whitelisted three fields, so every function name added to
+ * backend.ts afterwards was silently dropped and the caller saw "missing from
+ * amplify_outputs.json" about a value that was sitting right there.
  */
 import { readFileSync, existsSync } from 'node:fs';
 
-export interface Outputs {
-  custom?: { blanketRunTableName?: string; region?: string; claimBundleFunctionName?: string };
-}
+export type Outputs = Record<string, string | undefined>;
 
-export function readOutputs(): Required<NonNullable<Outputs['custom']>> {
+export function readOutputs(): Outputs {
   const path = new URL('../../amplify_outputs.json', import.meta.url);
   if (!existsSync(path)) {
     throw new Error(
@@ -16,14 +19,12 @@ export function readOutputs(): Required<NonNullable<Outputs['custom']>> {
         '  cd <repo root> && npx ampx sandbox',
     );
   }
-  const outputs = JSON.parse(readFileSync(path, 'utf8')) as Outputs;
-  const c = outputs.custom ?? {};
-  if (!c.blanketRunTableName || !c.region) {
-    throw new Error('amplify_outputs.json has no custom.blanketRunTableName — redeploy the backend.');
+  const parsed = JSON.parse(readFileSync(path, 'utf8')) as { custom?: Outputs };
+  const custom = parsed.custom ?? {};
+  if (!custom['blanketRunTableName'] || !custom['region']) {
+    throw new Error(
+      'amplify_outputs.json has no custom.blanketRunTableName — redeploy the backend.',
+    );
   }
-  return {
-    blanketRunTableName: c.blanketRunTableName,
-    region: c.region,
-    claimBundleFunctionName: c.claimBundleFunctionName ?? '',
-  };
+  return custom;
 }

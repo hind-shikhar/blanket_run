@@ -20,10 +20,19 @@
  */
 
 import type { TransactWriteCommandInput } from '@aws-sdk/lib-dynamodb';
-import type { ErrorCode, LineItem } from '@blanket-run/domain';
+import type { ErrorCode, LineItem, RunStop } from '@blanket-run/domain';
 import { key, gsi1, sku as makeSku } from '@blanket-run/domain';
 
 export interface ClaimTxParams {
+  /**
+   * The run's stops, EMBEDDED in the run item. §5 is explicit that this is why
+   * there is no runs index: "the client always arrives at a run from the
+   * volunteer's own list, so it never needs a lookup by bare runId". An empty
+   * array here would quietly cost that justification — the volunteer's run view
+   * would have no pickup address and no drop address, and someone would add a
+   * second index to get them back.
+   */
+  stops: RunStop[];
   bundleId: string;
   hubId: string;
   city: string;
@@ -166,7 +175,7 @@ export function buildClaimTransaction(p: ClaimTxParams): TransactWriteCommandInp
             shelterId: p.shelterId,
             bundleId: p.bundleId,
             requestId: p.requestId,
-            stops: [],
+            stops: p.stops,
             snapshotItems: p.items,
             requestVersionSeen: p.expectedRequestVersion,
             startedAt: p.now,

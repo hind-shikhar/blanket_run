@@ -40,7 +40,11 @@ export const BUNDLE_STATUSES = [
 ] as const;
 export type BundleStatus = (typeof BUNDLE_STATUSES)[number];
 
-export const REQUEST_STATUSES = ['OPEN', 'PARTIAL', 'CLOSED', 'CANCELLED'] as const;
+// AMENDED is a first-class status, not a flag: §9 requires a fixture slice of
+// requests in OPEN/PARTIAL/AMENDED, and the board colours it as 'reroute'
+// rather than 'available' — a volunteer already driving to an amended request
+// must stop and read the card before arriving.
+export const REQUEST_STATUSES = ['OPEN', 'PARTIAL', 'AMENDED', 'CLOSED', 'CANCELLED'] as const;
 export type RequestStatus = (typeof REQUEST_STATUSES)[number];
 
 export const RUN_STATUSES = ['IN_PROGRESS', 'DELIVERED', 'CANCELLED'] as const;
