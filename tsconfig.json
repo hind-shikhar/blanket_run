@@ -1,0 +1,25 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ES2022", "DOM"],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "forceConsistentCasingInFileNames": true,
+    "noEmit": true,
+    "types": ["node"],
+    "paths": {
+      "@blanket-run/domain": ["./packages/domain/src/index.ts"],
+      "@blanket-run/domain/*": ["./packages/domain/src/*"],
+      "@blanket-run/fixtures": ["./packages/fixtures/src/index.ts"],
+      "@blanket-run/ui": ["./packages/ui/src/index.ts"]
+    },
+    "baseUrl": "."
+  },
+  "include": ["amplify/**/*.ts", "packages/domain/**/*.ts", "packages/fixtures/**/*.ts", "scripts/**/*.ts"],
+  "exclude": ["node_modules", "dist", ".amplify", "apps"]
+}

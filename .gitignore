@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.amplify/
+amplify_outputs*.json
+.env
+.env.local
+*.log
+.DS_Store
+.vite/
+coverage/
+
+# Shikhar's local working notes — not for the team.
+# Team-facing docs live in docs/HANDOFF.md and docs/STITCH_NOTES.md.
+*.local.md

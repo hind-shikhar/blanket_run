@@ -1,0 +1,75 @@
+# Blanket Run
+
+Winter relief logistics for Delhi NCR: collection points hold donated blankets and jackets,
+shelters post what they need, volunteers drive between them.
+
+Built for the AWS Winter Hack on **Amplify Gen 2 + Lambda + DynamoDB**, inside the
+always-free tier. The full design is in [`MASTER_PLAN.md`](MASTER_PLAN.md).
+
+## The hard part
+
+The problem statement's real requirement is not CRUD — it is **correctness under
+contention**:
+
+1. **Two volunteers claim the same bundle.** One atomic `TransactWriteItems` over five
+   items, each with its own `ConditionExpression`. The index of the cancelled item is
+   mapped to a typed error, so the loser is told *which* invariant failed, *who* won and
+   *what to do instead* — never "something went wrong".
+   → [`amplify/functions/claim-bundle/transaction.ts`](amplify/functions/claim-bundle/transaction.ts)
+
+2. **The shelter's need changes mid-route.** Every request carries a monotonic `version`;
+   amending it bumps the version, which makes any in-flight claim fail as `REQUEST_CHANGED`
+   and surfaces an Amendment Card the volunteer must accept. Nothing reroutes a driver
+   silently.
+
+```bash
+npm install
+npm run race     # 10 volunteers claim one bundle. Exactly one wins.
+npm test
+npm run dev      # http://localhost:5173
+```
+
+`npm run race` runs against an in-memory store that evaluates the real condition
+expressions, so it works with no AWS account. `npm run race -- --mode=lambda` runs it
+against the deployed Lambda — that is the one that proves DynamoDB's isolation.
+
+## Shape
+
+```
+amplify/            backend — auth, the frozen schema, six Lambdas, the single table (CDK)
+packages/domain/    the hand-written contract: types, the 7 error codes, key builders
+packages/fixtures/  state-complete seed data, one slice per owner
+packages/ui/        design tokens and components, from the Stitch export
+apps/web/           React + Vite: one entry screen, three role-routed consoles
+scripts/            race.ts (contention harness), seed.ts, reset.ts
+docs/               HANDOFF.md, STITCH_NOTES.md
+```
+
+Single DynamoDB table, **one** GSI, **PROVISIONED 25/25** — the free allowance exactly,
+shared between the table (15/15) and the index (10/10). No VPC, no NAT gateway, no streams,
+no SMS, no maps API. See §16.
+
+## Deploying
+
+One shared sandbox in `ap-south-1`, deployed by Shikhar only. Everyone else clones and uses
+the `amplify_outputs.json` he commits — a second sandbox splits the capacity allowance.
+
+```bash
+nvm use 20            # Node 20 LTS. Amplify Gen 2 + CDK lag new Node majors.
+npx ampx sandbox
+```
+
+Without it the app runs in **fixture mode** against `packages/fixtures`, which is how four
+people build screens in parallel while the backend is down.
+
+## Team
+
+| | Owns every write to | Deliverables |
+| --- | --- | --- |
+| **Shikhar** | the table, `IDEM#` | platform, auth, the claim transaction |
+| **Kinjal** | `HUB#`, `STOCK#`, `LEDGER#` | intake, stock board, bundles, activity feed |
+| **Parth** | `SHELTER#`, `REQ#` | requests, amendments, delivery confirmation |
+| **Aaryaa** | `VOL#`, `RUN#`, `packages/ui` | volunteer PWA, the interface system |
+
+Exactly one function writes across prefixes — `claimBundle` — because that atomicity *is*
+the answer to the hard part. See [`docs/HANDOFF.md`](docs/HANDOFF.md).
