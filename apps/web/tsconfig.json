@@ -17,7 +17,9 @@
     "baseUrl": ".",
     "paths": {
       "@blanket-run/domain": ["../../packages/domain/src/index.ts"],
-      "@blanket-run/ui": ["../../packages/ui/src/index.ts"]
+      "@blanket-run/ui": ["../../packages/ui/src/index.ts"],
+      "@blanket-run/fixtures/*": ["../../packages/fixtures/src/*.ts"],
+      "@blanket-run/fixtures": ["../../packages/fixtures/src/index.ts"]
     }
   },
   "include": ["src", "vite.config.ts"]

@@ -29,6 +29,14 @@ export default defineConfig({
     alias: {
       '@blanket-run/domain': fileURLToPath(new URL('../../packages/domain/src/index.ts', import.meta.url)),
       '@blanket-run/ui': fileURLToPath(new URL('../../packages/ui/src/index.ts', import.meta.url)),
+      // Subpaths first — Vite matches aliases in order, so a bare
+      // '@blanket-run/fixtures' entry placed above would swallow
+      // '@blanket-run/fixtures/hubs' and resolve it to the index.
+      '@blanket-run/fixtures/hubs': fileURLToPath(new URL('../../packages/fixtures/src/hubs.ts', import.meta.url)),
+      '@blanket-run/fixtures/shelters': fileURLToPath(new URL('../../packages/fixtures/src/shelters.ts', import.meta.url)),
+      '@blanket-run/fixtures/volunteers': fileURLToPath(new URL('../../packages/fixtures/src/volunteers.ts', import.meta.url)),
+      '@blanket-run/fixtures/ledger': fileURLToPath(new URL('../../packages/fixtures/src/ledger.ts', import.meta.url)),
+      '@blanket-run/fixtures': fileURLToPath(new URL('../../packages/fixtures/src/index.ts', import.meta.url)),
     },
   },
   server: { port: 5173 },
