@@ -18,7 +18,7 @@
  */
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AppShell, BrandHeader, Button, Card, Input, Select, Banner } from '@blanket-run/ui';
+import { AppShell, BrandHeader, Button, Card, Input, Select, Banner, Tabs } from '@blanket-run/ui';
 import type { Role } from '@blanket-run/domain';
 import {
   BACKEND_READY,
@@ -286,24 +286,12 @@ export default function AuthScreen() {
       )}
 
       <Card as="main" className="p-gutter-lg flex flex-col gap-gutter-md">
-        <div role="tablist" aria-label="Authentication mode" className="grid grid-cols-2 p-1 rounded-full bg-background border border-outline">
-          {(['signIn', 'signUp'] as const).map((m) => (
-            <button
-              key={m}
-              role="tab"
-              type="button"
-              aria-selected={mode === m}
-              tabIndex={mode === m ? 0 : -1}
-              onClick={() => { setMode(m); setError(null); }}
-              className={[
-                'py-2 px-3 rounded-full font-label text-label-lg transition-colors duration-state-change ease-state-change',
-                mode === m ? 'bg-primary text-on-primary' : 'bg-transparent text-on-surface-muted hover:text-on-surface',
-              ].join(' ')}
-            >
-              {m === 'signIn' ? 'Sign In' : 'Sign Up'}
-            </button>
-          ))}
-        </div>
+        <Tabs
+          label="Authentication mode"
+          value={mode === 'signUp' ? 'signUp' : 'signIn'}
+          onChange={(m) => { setMode(m); setError(null); }}
+          tabs={[['signIn', 'Sign In'], ['signUp', 'Sign Up']] as const}
+        />
 
         {notice && !error && <Banner tone="success" title={notice} />}
         {error && <Banner tone="error" title="That did not work">{error}</Banner>}

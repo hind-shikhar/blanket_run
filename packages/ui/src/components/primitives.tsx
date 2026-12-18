@@ -192,3 +192,162 @@ export function Banner({ tone = 'info', title, children }: { tone?: 'info' | 'er
 }
 
 export { cx };
+
+// ─── Icon ───────────────────────────────────────────────────────────────────
+
+/**
+ * Material Symbols Outlined, as the Stitch export uses them. The ligature name
+ * IS the child text, so the font must be loaded or the word renders literally —
+ * see the comment in apps/web/index.html.
+ *
+ * `aria-hidden` by default: an icon beside a label is decoration, and a screen
+ * reader announcing "location_on Location" is worse than silence. Pass a
+ * `label` only when the icon is the whole control.
+ */
+export function Icon({
+  name, size = 18, className, label,
+}: { name: string; size?: 16 | 18 | 20 | 24; className?: string; label?: string }) {
+  const px = { 16: 'text-[16px]', 18: 'text-[18px]', 20: 'text-[20px]', 24: 'text-[24px]' }[size];
+  return (
+    <span
+      className={cx('material-symbols-outlined leading-none select-none', px, className)}
+      aria-hidden={label ? undefined : 'true'}
+      aria-label={label}
+      role={label ? 'img' : undefined}
+    >
+      {name}
+    </span>
+  );
+}
+
+// ─── Tabs ───────────────────────────────────────────────────────────────────
+
+/**
+ * The pill tablist from the Stitch export's Sign In / Sign Up toggle, lifted
+ * verbatim: a rounded-full track on `background` with a one-pixel outline, and
+ * the active tab filled with `primary`. Three screens needed tabs tonight and
+ * each had invented its own; this is the one the design actually specifies.
+ */
+export function Tabs<T extends string>({
+  tabs, value, onChange, label,
+}: {
+  tabs: ReadonlyArray<readonly [T, string]>;
+  value: T;
+  onChange: (next: T) => void;
+  label: string;
+}) {
+  return (
+    <div
+      role="tablist"
+      aria-label={label}
+      className="grid p-1 rounded-full bg-background border border-outline"
+      style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}
+    >
+      {tabs.map(([k, text]) => {
+        const active = k === value;
+        return (
+          <button
+            key={k}
+            role="tab"
+            type="button"
+            aria-selected={active}
+            tabIndex={active ? 0 : -1}
+            onClick={() => onChange(k)}
+            className={cx(
+              'py-2 px-3 rounded-full font-label text-label-lg',
+              'transition-colors duration-state-change ease-state-change',
+              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+              active
+                ? 'bg-primary text-on-primary'
+                : 'bg-transparent text-on-surface-muted hover:text-on-surface',
+            )}
+          >
+            {text}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+// ─── QtyInput ───────────────────────────────────────────────────────────────
+
+/**
+ * A bare number field styled like every other Stitch input. Used wherever a
+ * quantity is typed — bundle lines, delivered amounts, request lines — which is
+ * on three screens owned by three people, so it belongs here rather than being
+ * re-styled three ways.
+ */
+export function QtyInput({
+  value, onChange, max, label, className,
+}: { value: number; onChange: (n: number) => void; max?: number; label: string; className?: string }) {
+  return (
+    <input
+      type="number"
+      inputMode="numeric"
+      min={0}
+      max={max}
+      value={value}
+      aria-label={label}
+      onChange={(e) => {
+        const n = Math.max(0, Number(e.target.value) || 0);
+        onChange(max === undefined ? n : Math.min(max, n));
+      }}
+      className={cx(
+        'w-20 px-3 py-2 rounded-md bg-background border border-outline text-right',
+        'font-body text-body-md text-on-surface tabular-nums',
+        'focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none',
+        className,
+      )}
+    />
+  );
+}
+
+// ─── Chip ───────────────────────────────────────────────────────────────────
+
+/**
+ * The role-card selection state from the Stitch export, reduced to a chip: the
+ * selected one is `primary-container` with a 2px `primary` border, the rest are
+ * plain surface. Used for category / size / condition pickers on intake.
+ */
+export function Chip({
+  selected, onClick, children, tone = 'primary',
+}: {
+  selected: boolean;
+  onClick: () => void;
+  children: ReactNode;
+  tone?: 'primary' | 'secondary' | 'danger';
+}) {
+  const on = {
+    primary: 'bg-primary-container border-2 border-primary text-on-primary-container',
+    secondary: 'bg-secondary-container border-2 border-secondary text-on-secondary-container',
+    danger: 'bg-error-bg border-2 border-error text-error',
+  }[tone];
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onClick}
+      className={cx(
+        'px-gutter-md py-gutter-sm rounded-full font-label text-label-sm',
+        'transition-colors duration-state-change ease-state-change',
+        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+        selected ? on : 'bg-surface border border-outline text-on-surface-muted hover:border-outline-strong',
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
+// ─── SectionHeading ─────────────────────────────────────────────────────────
+
+/** `label-sm` muted, exactly as the Stitch export heads "Select your role". */
+export function SectionHeading({ children, trailing }: { children: ReactNode; trailing?: ReactNode }) {
+  return (
+    <div className="flex items-baseline justify-between gap-gutter-sm">
+      <h2 className="font-label text-label-sm text-on-surface-muted">{children}</h2>
+      {trailing}
+    </div>
+  );
+}

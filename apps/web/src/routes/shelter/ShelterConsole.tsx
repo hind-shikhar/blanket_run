@@ -12,7 +12,7 @@
  */
 
 import { useCallback, useEffect, useState } from 'react';
-import { Button, Card, Input, Select, StatusPill, Banner, cx } from '@blanket-run/ui';
+import { Button, Card, Input, Select, StatusPill, Banner, QtyInput, cx } from '@blanket-run/ui';
 import { CATEGORIES, SIZES, PRIORITIES, type LineItem, type Category, type Size } from '@blanket-run/domain';
 import {
   listRequests, createRequest, amendRequest,
@@ -38,7 +38,7 @@ function LineGrid({
   const total = Object.values(lines).reduce((s, n) => s + n, 0);
   return (
     <>
-      <div className="mt-3 space-y-2">
+      <div className="mt-gutter-md flex flex-col gap-gutter-sm">
         {CATEGORIES.flatMap((c) =>
           SIZES.map((s) => {
             const k = skuOf(c, s);
@@ -47,15 +47,14 @@ function LineGrid({
               return null;
             }
             return (
-              <div key={k} className="flex items-center justify-between gap-3">
-                <span className="text-sm text-on-surface">
+              <div key={k} className="flex items-center justify-between gap-gutter-md">
+                <span className="font-body text-body-md text-on-surface">
                   {pretty(c)} <span className="text-on-surface-muted">({pretty(s)})</span>
                 </span>
-                <input
-                  type="number" min={0} value={v}
-                  onChange={(e) => setLines((p) => ({ ...p, [k]: Math.max(0, Number(e.target.value) || 0) }))}
-                  className="w-20 rounded-md border border-outline-strong px-2 py-1 text-right text-sm"
-                  aria-label={`Quantity of ${pretty(c)} ${pretty(s)}`}
+                <QtyInput
+                  value={v}
+                  onChange={(n) => setLines((p) => ({ ...p, [k]: n }))}
+                  label={`Quantity of ${pretty(c)} ${pretty(s)}`}
                 />
               </div>
             );
@@ -65,13 +64,13 @@ function LineGrid({
       {(lines['__showAll'] ?? 0) === 0 && (
         <button
           onClick={() => setLines((p) => ({ ...p, __showAll: 1 }))}
-          className="mt-2 text-xs font-medium text-primary hover:underline"
+          className="mt-gutter-sm font-label text-label-sm text-primary hover:underline"
         >
           Show every category and size
         </button>
       )}
-      <p className="mt-3 text-sm text-on-surface-muted">
-        Total <span className="font-semibold text-on-surface">{total}</span> units
+      <p className="mt-gutter-md font-body text-body-sm text-on-surface-muted">
+        Total <span className="font-title text-title-md text-on-surface">{total}</span> units
         {typeof floor === 'number' && floor > 0 && (
           <span className={cx('ml-2', total < floor ? 'text-error' : 'text-on-surface-muted')}>
             · {floor} already in a van, so this cannot go below {floor}
@@ -144,14 +143,14 @@ export function ShelterConsole({ session }: { session: Session }) {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-gutter-lg">
       {msg && <Banner tone="success" title="Done">{msg}</Banner>}
       {err && <Banner tone="error" title="Not saved">{err}</Banner>}
 
       {amending ? (
-        <Card className="border-reroute-border bg-reroute-bg">
-          <h3 className="font-semibold text-on-surface">Change {amending.requestId}</h3>
-          <p className="mt-1 text-xs text-on-surface-muted">
+        <Card className="p-gutter-lg border-reroute-border bg-reroute-bg">
+          <h3 className="font-title text-title-md text-on-surface">Change {amending.requestId}</h3>
+          <p className="mt-gutter-xs font-body text-body-sm text-on-surface-muted">
             A volunteer may already be driving to this. They will see exactly what you changed.
           </p>
           <LineGrid
@@ -159,16 +158,16 @@ export function ShelterConsole({ session }: { session: Session }) {
             setLines={setAmendLines}
             floor={amending.committedQty + amending.deliveredQty}
           />
-          <div className="mt-4 flex gap-2">
+          <div className="mt-gutter-lg flex gap-gutter-sm">
             <Button loading={busy} onClick={() => void amend()}>Save the change</Button>
             <Button variant="secondary" onClick={() => { setAmending(null); setAmendLines({}); }}>Cancel</Button>
           </div>
         </Card>
       ) : (
-        <Card>
-          <h3 className="font-semibold text-on-surface">Post a need</h3>
+        <Card className="p-gutter-lg">
+          <h3 className="font-title text-title-md text-on-surface">Post a need</h3>
           <LineGrid lines={lines} setLines={setLines} />
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <div className="mt-gutter-md grid gap-gutter-md sm:grid-cols-2">
             <Select
               label="Priority"
               value={priority}
@@ -183,7 +182,7 @@ export function ShelterConsole({ session }: { session: Session }) {
               hint="Leave blank if there is no deadline"
             />
           </div>
-          <div className="mt-4">
+          <div className="mt-gutter-lg">
             <Button full loading={busy} disabled={toItems(lines).length === 0} onClick={() => void post()}>
               Post to the board
             </Button>
@@ -191,34 +190,34 @@ export function ShelterConsole({ session }: { session: Session }) {
         </Card>
       )}
 
-      <Card>
-        <h3 className="font-semibold text-on-surface">Your needs</h3>
+      <Card className="p-gutter-lg">
+        <h3 className="font-title text-title-md text-on-surface">Your needs</h3>
         {requests.length === 0 ? (
-          <p className="mt-2 text-sm text-on-surface-muted">Nothing posted yet.</p>
+          <p className="mt-gutter-sm font-body text-body-sm text-on-surface-muted">Nothing posted yet.</p>
         ) : (
-          <ul className="mt-3 space-y-3">
+          <ul className="mt-gutter-md flex flex-col gap-gutter-md">
             {requests.map((r) => {
               const outstanding = r.requestedQty - r.committedQty - r.deliveredQty;
               return (
-                <li key={r.requestId} className="border-t border-outline pt-3 first:border-0 first:pt-0">
-                  <div className="flex items-start justify-between gap-3">
+                <li key={r.requestId} className="border-t border-outline pt-gutter-md first:border-0 first:pt-0">
+                  <div className="flex items-start justify-between gap-gutter-md">
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <p className="text-sm font-semibold text-on-surface">{r.requestId}</p>
+                      <div className="flex items-center gap-gutter-sm">
+                        <p className="font-title text-title-md text-on-surface">{r.requestId}</p>
                         <StatusPill tone={TONE[r.status] ?? 'neutral'}>{pretty(r.status)}</StatusPill>
                         {r.priority === 'CRITICAL' && <StatusPill tone="critical">critical</StatusPill>}
                       </div>
-                      <p className="mt-1 text-sm text-on-surface">
+                      <p className="mt-gutter-xs font-body text-body-md text-on-surface">
                         {r.items.map((i) => `${i.qty} × ${pretty(i.category)} (${pretty(i.size)})`).join(', ')}
                       </p>
-                      <p className="mt-1 text-xs text-on-surface-muted">
+                      <p className="mt-gutter-xs font-body text-body-sm text-on-surface-muted">
                         {r.deliveredQty > 0 && `${r.deliveredQty} delivered · `}
                         {r.committedQty > 0 && `${r.committedQty} on the way · `}
                         {outstanding > 0 ? `${outstanding} still needed` : 'fully covered'}
                         {` · v${r.version}`}
                       </p>
                       {r.amendmentSummary && (
-                        <p className="mt-1 text-xs text-reroute-text">Last change: {r.amendmentSummary}</p>
+                        <p className="mt-gutter-xs font-body text-body-sm text-reroute-text">Last change: {r.amendmentSummary}</p>
                       )}
                     </div>
                     {r.status !== 'CLOSED' && r.status !== 'CANCELLED' && (

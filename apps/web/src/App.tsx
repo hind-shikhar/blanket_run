@@ -7,7 +7,7 @@
  */
 import { useEffect, useState, type ReactNode } from 'react';
 import { Navigate, Route, Routes, useNavigate } from 'react-router-dom';
-import { AppShell, BrandHeader, Button, Banner, StatusPill } from '@blanket-run/ui';
+import { AppShell, BrandHeader, Button, Banner, StatusPill, Tabs } from '@blanket-run/ui';
 import type { Role } from '@blanket-run/domain';
 import AuthScreen from './routes/auth/AuthScreen.js';
 import { currentSession, signOut, HOME_FOR, type Session } from './session.js';
@@ -108,10 +108,17 @@ function Console({
   if (!session) return <Navigate to="/" replace />;
 
   return (
-    <AppShell width={role === 'volunteer' ? 'phone' : 'console'}>
+    <AppShell
+      width={role === 'volunteer' ? 'phone' : 'console'}
+      footer={
+        <p className="font-body text-body-sm text-on-surface-muted">
+          Verified winter relief network • Delhi NCR
+        </p>
+      }
+    >
       <div className="flex items-start justify-between gap-gutter-md">
         <BrandHeader subtitle={`${CONSOLE_TITLE[role]} — ${session.displayName}`} />
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-gutter-sm">
           <StatusPill tone={session.fixture ? 'amended' : 'available'}>
             {session.fixture ? 'fixture mode' : 'live'}
           </StatusPill>
@@ -144,21 +151,13 @@ function Console({
 function VolunteerTabs({ session }: { session: Session }) {
   const [tab, setTab] = useState<'board' | 'run'>('board');
   return (
-    <div className="space-y-4">
-      <nav className="flex gap-1 rounded-lg bg-surface-muted p-1">
-        {([['board', 'Board'], ['run', 'My run']] as const).map(([k, label]) => (
-          <button
-            key={k}
-            onClick={() => setTab(k)}
-            className={
-              'flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition ' +
-              (tab === k ? 'bg-surface text-on-surface shadow-sm' : 'text-on-surface-muted hover:text-on-surface')
-            }
-          >
-            {label}
-          </button>
-        ))}
-      </nav>
+    <div className="flex flex-col gap-gutter-lg">
+      <Tabs
+        label="Volunteer sections"
+        value={tab}
+        onChange={setTab}
+        tabs={[['board', 'Board'], ['run', 'My run']] as const}
+      />
 
       {/* Both stay mounted: unmounting the board would tear down
           onBundleChanged and the volunteer would miss a bundle appearing. */}

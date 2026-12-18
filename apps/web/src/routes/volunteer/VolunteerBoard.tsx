@@ -58,11 +58,11 @@ function LostClaimCard({
             : 'That claim did not go through';
 
   return (
-    <Card className="border-error-border bg-error-bg">
-      <div className="flex items-start justify-between gap-3">
+    <Card className="p-gutter-lg border-error-border bg-error-bg">
+      <div className="flex items-start justify-between gap-gutter-md">
         <div>
-          <h3 className="text-base font-semibold text-on-surface">{headline}</h3>
-          <p className="mt-1 text-sm text-on-surface-muted">
+          <h3 className="font-headline text-headline-md text-on-surface">{headline}</h3>
+          <p className="mt-gutter-xs font-body text-body-sm text-on-surface-muted">
             {error.code === 'ALREADY_CLAIMED' && ctx.claimedAt
               ? `They tapped Claim ${ago(ctx.claimedAt)}. Nothing was taken from you — the bundle was simply gone.`
               : error.message}
@@ -70,7 +70,7 @@ function LostClaimCard({
         </div>
         <button
           onClick={onDismiss}
-          className="shrink-0 rounded-md px-2 py-1 text-sm text-on-surface-muted hover:bg-white/60"
+          className="shrink-0 rounded-full px-gutter-sm py-gutter-xs font-body text-body-sm text-on-surface-muted hover:bg-surface"
           aria-label="Dismiss"
         >
           ✕
@@ -78,21 +78,21 @@ function LostClaimCard({
       </div>
 
       {alternatives.length > 0 ? (
-        <div className="mt-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-on-surface-muted">
+        <div className="mt-gutter-lg">
+          <p className="font-label text-label-sm uppercase text-on-surface-muted">
             {alternatives.length === 1 ? 'Closest alternative' : `${alternatives.length} nearby alternatives`}
           </p>
-          <ul className="mt-2 space-y-2">
+          <ul className="mt-gutter-sm flex flex-col gap-gutter-sm">
             {alternatives.map((alt) => (
               <li
                 key={alt.bundleId}
-                className="flex items-center justify-between gap-3 rounded-lg bg-white px-3 py-2"
+                className="flex items-center justify-between gap-gutter-md rounded-lg bg-surface px-gutter-md py-gutter-sm"
               >
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-on-surface">
+                  <p className="truncate font-label text-label-lg text-on-surface">
                     {alt.bundleId} · {alt.totalQty} units
                   </p>
-                  <p className="truncate text-xs text-on-surface-muted">
+                  <p className="truncate font-body text-body-sm text-on-surface-muted">
                     {alt.reason ?? [alt.hubName ?? alt.hubId, alt.distanceLabel].filter(Boolean).join(' · ')}
                   </p>
                 </div>
@@ -108,7 +108,7 @@ function LostClaimCard({
           </ul>
         </div>
       ) : (
-        <p className="mt-3 text-sm text-on-surface-muted">
+        <p className="mt-gutter-md font-body text-body-sm text-on-surface-muted">
           Nothing else matches this need right now. The board updates live — the next
           bundle will appear here on its own.
         </p>
@@ -193,19 +193,19 @@ export function VolunteerBoard({ session }: { session: Session }) {
   );
 
   if (loading) {
-    return <p className="py-10 text-center text-sm text-on-surface-muted">Loading the board…</p>;
+    return <p className="py-gutter-xl text-center font-body text-body-sm text-on-surface-muted">Loading the board…</p>;
   }
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-gutter-lg">
       <header className="flex items-baseline justify-between">
         <div>
-          <h2 className="text-lg font-semibold text-on-surface">Available now</h2>
-          <p className="text-sm text-on-surface-muted">
+          <h2 className="font-headline text-headline-lg text-on-surface">Available now</h2>
+          <p className="font-body text-body-sm text-on-surface-muted">
             {bundles.length} bundle{bundles.length === 1 ? '' : 's'} ready for pickup in Delhi NCR
           </p>
         </div>
-        <span className={cx('text-xs', live ? 'text-sage' : 'text-on-surface-muted')}>
+        <span className={cx('font-label text-label-sm', live ? 'text-sage' : 'text-on-surface-muted')}>
           {live ? '● live' : '○ polling'}
         </span>
       </header>
@@ -235,36 +235,36 @@ export function VolunteerBoard({ session }: { session: Session }) {
       )}
 
       {bundles.length === 0 ? (
-        <Card>
-          <p className="text-sm text-on-surface-muted">
+        <Card className="p-gutter-lg">
+          <p className="font-body text-body-sm text-on-surface-muted">
             Nothing is claimable right now. This board updates by itself — leave it open.
           </p>
         </Card>
       ) : (
-        <ul className="space-y-3">
+        <ul className="flex flex-col gap-gutter-md">
           {bundles.map((b) => {
             const need = needFor(b);
             const headroom = need ? need.requestedQty - need.committedQty - need.deliveredQty : 0;
             const qty = Math.min(b.totalQty, headroom);
             return (
-              <Card as="li" key={b.bundleId}>
-                <div className="flex items-start justify-between gap-3">
+              <Card as="li" key={b.bundleId} className="p-gutter-lg">
+                <div className="flex items-start justify-between gap-gutter-md">
                   <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <h3 className="font-semibold text-on-surface">{b.bundleId}</h3>
+                    <div className="flex items-center gap-gutter-sm">
+                      <h3 className="font-title text-title-md text-on-surface">{b.bundleId}</h3>
                       <StatusPill tone="available">Available</StatusPill>
                     </div>
-                    <p className="mt-1 text-sm text-on-surface">{qtyLabel(b.items)}</p>
-                    <p className="mt-1 text-xs text-on-surface-muted">
+                    <p className="mt-gutter-xs font-body text-body-md text-on-surface">{qtyLabel(b.items)}</p>
+                    <p className="mt-gutter-xs font-body text-body-sm text-on-surface-muted">
                       {b.hubId} · listed {ago(b.updatedAt)}
                     </p>
                     {need ? (
-                      <p className="mt-2 text-xs text-on-surface-muted">
+                      <p className="mt-gutter-sm font-body text-body-sm text-on-surface-muted">
                         Matches <span className="font-medium text-on-surface">{need.shelterId}</span>
                         {need.priority === 'CRITICAL' ? ' · critical' : ''} · needs {headroom} more
                       </p>
                     ) : (
-                      <p className="mt-2 text-xs text-on-surface-muted">No open need matches this bundle yet.</p>
+                      <p className="mt-gutter-sm font-body text-body-sm text-on-surface-muted">No open need matches this bundle yet.</p>
                     )}
                   </div>
                   <Button

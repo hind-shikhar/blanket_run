@@ -12,7 +12,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Button, Card, Select, StatusPill, Banner, cx } from '@blanket-run/ui';
+import { Button, Card, Select, StatusPill, Banner, Tabs, Chip, Icon, QtyInput, SectionHeading, cx } from '@blanket-run/ui';
 import { CATEGORIES, SIZES, CONDITIONS, type LineItem, type Category, type Size } from '@blanket-run/domain';
 import {
   listHubs, listHubStock, listBundles, listLedger, listOpenNeeds,
@@ -62,94 +62,61 @@ function IntakeTab({ hubId, session, onDone }: { hubId: string; session: Session
   };
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-gutter-lg">
       {msg && <Banner tone="success" title="Logged">{msg}</Banner>}
       {err && <Banner tone="error" title="Not logged">{err}</Banner>}
 
-      <Card>
-        <p className="text-xs font-semibold uppercase tracking-wide text-on-surface-muted">What came in</p>
-        <div className="mt-2 flex flex-wrap gap-2">
+      <Card className="p-gutter-lg">
+        <SectionHeading>What came in</SectionHeading>
+        <div className="mt-gutter-sm flex flex-wrap gap-gutter-sm">
           {CATEGORIES.map((c) => (
-            <button
-              key={c}
-              onClick={() => setCategory(c)}
-              className={cx(
-                'rounded-full px-3 py-1.5 text-sm font-medium transition',
-                category === c
-                  ? 'bg-primary text-on-primary'
-                  : 'bg-surface-muted text-on-surface-muted hover:bg-outline',
-              )}
-            >
-              {pretty(c)}
-            </button>
+            <Chip key={c} selected={category === c} onClick={() => setCategory(c)}>{pretty(c)}</Chip>
           ))}
         </div>
 
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="mt-gutter-md flex flex-wrap gap-gutter-sm">
           {SIZES.map((s) => (
-            <button
-              key={s}
-              onClick={() => setSize(s)}
-              className={cx(
-                'rounded-full px-3 py-1.5 text-sm font-medium transition',
-                size === s
-                  ? 'bg-secondary text-on-secondary'
-                  : 'bg-surface-muted text-on-surface-muted hover:bg-outline',
-              )}
-            >
-              {pretty(s)}
-            </button>
+            <Chip key={s} tone="secondary" selected={size === s} onClick={() => setSize(s)}>{pretty(s)}</Chip>
           ))}
         </div>
 
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="mt-gutter-md flex flex-wrap gap-gutter-sm">
           {CONDITIONS.map((c) => (
-            <button
-              key={c}
-              onClick={() => setCondition(c)}
-              className={cx(
-                'rounded-full px-3 py-1.5 text-sm font-medium transition',
-                condition === c
-                  ? c === 'WORN' ? 'bg-error text-on-error' : 'bg-sage text-white'
-                  : 'bg-surface-muted text-on-surface-muted hover:bg-outline',
-              )}
-            >
-              {pretty(c)}
-            </button>
+            <Chip key={c} tone={c === 'WORN' ? 'danger' : 'primary'} selected={condition === c} onClick={() => setCondition(c)}>{pretty(c)}</Chip>
           ))}
         </div>
         {condition === 'WORN' && (
-          <p className="mt-2 text-xs text-error">
+          <p className="mt-gutter-sm font-body text-body-sm text-error">
             Worn goods are logged but kept out of available stock — they are not dispatchable.
           </p>
         )}
       </Card>
 
-      <Card>
-        <p className="text-xs font-semibold uppercase tracking-wide text-on-surface-muted">How many</p>
-        <p className="mt-1 text-center text-4xl font-bold tabular-nums text-on-surface">{qty}</p>
-        <div className="mt-3 grid grid-cols-3 gap-2">
+      <Card className="p-gutter-lg">
+        <SectionHeading>How many</SectionHeading>
+        <p className="mt-gutter-xs text-center font-display text-display-lg text-on-surface tabular-nums">{qty}</p>
+        <div className="mt-gutter-md grid grid-cols-3 gap-gutter-sm">
           {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
             <button
               key={n}
               onClick={() => setQty((q) => Number(`${q}${n}`))}
-              className="rounded-md bg-surface-muted py-3 text-lg font-semibold text-on-surface hover:bg-outline"
+              className="rounded-lg bg-surface-muted py-gutter-md font-headline text-headline-lg text-on-surface hover:bg-outline"
             >
               {n}
             </button>
           ))}
-          <button onClick={() => setQty(0)} className="rounded-md bg-surface-muted py-3 text-sm font-semibold text-on-surface-muted hover:bg-outline">Clear</button>
-          <button onClick={() => setQty((q) => Number(`${q}0`))} className="rounded-md bg-surface-muted py-3 text-lg font-semibold text-on-surface hover:bg-outline">0</button>
-          <button onClick={() => setQty((q) => Math.floor(q / 10))} className="rounded-md bg-surface-muted py-3 text-sm font-semibold text-on-surface-muted hover:bg-outline">←</button>
+          <button onClick={() => setQty(0)} className="rounded-lg bg-surface-muted py-gutter-md font-title text-title-md text-on-surface-muted hover:bg-outline">Clear</button>
+          <button onClick={() => setQty((q) => Number(`${q}0`))} className="rounded-lg bg-surface-muted py-gutter-md font-headline text-headline-lg text-on-surface hover:bg-outline">0</button>
+          <button onClick={() => setQty((q) => Math.floor(q / 10))} className="rounded-lg bg-surface-muted py-gutter-md font-title text-title-md text-on-surface-muted hover:bg-outline">←</button>
         </div>
-        <div className="mt-3 flex gap-2">
+        <div className="mt-gutter-md flex gap-gutter-sm">
           {[10, 25, 50, 100].map((n) => (
-            <button key={n} onClick={() => setQty(n)} className="flex-1 rounded-md border border-outline-strong py-2 text-sm text-on-surface-muted hover:bg-surface-muted">
+            <button key={n} onClick={() => setQty(n)} className="flex-1 rounded-md bg-background border border-outline py-gutter-sm font-body text-body-sm text-on-surface-muted hover:bg-surface-muted">
               {n}
             </button>
           ))}
         </div>
-        <div className="mt-4">
+        <div className="mt-gutter-lg">
           <Button full loading={busy} disabled={qty <= 0} onClick={() => void submit()}>
             Log {qty} × {pretty(category)}
           </Button>
@@ -187,7 +154,7 @@ function StockTab({ stock, needs }: { stock: StockView[]; needs: RequestView[] }
   const surplus = sorted.filter((s) => s.available > 150 && (demand.get(skuOf(s.category, s.size)) ?? 0) === 0);
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-gutter-lg">
       {shortages.length > 0 && (
         <Banner tone="warn" title="Ask donors for these">
           {shortages
@@ -202,38 +169,38 @@ function StockTab({ stock, needs }: { stock: StockView[]; needs: RequestView[] }
         </Banner>
       )}
 
-      <Card>
-        <ul className="space-y-3">
+      <Card className="p-gutter-lg">
+        <ul className="flex flex-col gap-gutter-md">
           {sorted.map((s) => {
             const total = s.available + s.allocated + s.committed;
             const want = demand.get(skuOf(s.category, s.size)) ?? 0;
             const shortBy = want - s.available;
             return (
               <li key={`${s.category}#${s.size}`}>
-                <div className="flex items-baseline justify-between text-sm">
+                <div className="flex items-baseline justify-between font-body text-body-md">
                   <span className="text-on-surface">
                     {pretty(s.category)} <span className="text-on-surface-muted">({pretty(s.size)})</span>
                   </span>
                   <span className="tabular-nums text-on-surface-muted">
-                    <span className="font-semibold text-on-surface">{s.available}</span> loose
+                    <span className="font-title text-title-md text-on-surface">{s.available}</span> loose
                     {s.allocated > 0 && ` · ${s.allocated} bundled`}
                     {s.committed > 0 && ` · ${s.committed} in transit`}
                   </span>
                 </div>
-                <div className="mt-1 flex h-2 overflow-hidden rounded-full bg-surface-muted">
+                <div className="mt-gutter-xs flex h-2 overflow-hidden rounded-full bg-surface-muted">
                   <div className="bg-sage" style={{ width: `${(s.available / max) * 100}%` }} />
                   <div className="bg-secondary" style={{ width: `${(s.allocated / max) * 100}%` }} />
                   <div className="bg-primary" style={{ width: `${(s.committed / max) * 100}%` }} />
                 </div>
                 {shortBy > 0 && (
-                  <p className="mt-1 text-xs text-error">Short by {shortBy} against open needs</p>
+                  <p className="mt-gutter-xs font-body text-body-sm text-error">Short by {shortBy} against open needs</p>
                 )}
-                {total === 0 && <p className="mt-1 text-xs text-on-surface-muted">Out of stock</p>}
+                {total === 0 && <p className="mt-gutter-xs font-body text-body-sm text-on-surface-muted">Out of stock</p>}
               </li>
             );
           })}
         </ul>
-        <p className="mt-4 flex gap-4 text-[11px] text-on-surface-muted">
+        <p className="mt-gutter-lg flex gap-gutter-lg font-label text-label-sm text-on-surface-muted">
           <span><span className="mr-1 inline-block h-2 w-2 rounded-full bg-sage" />loose</span>
           <span><span className="mr-1 inline-block h-2 w-2 rounded-full bg-secondary" />in a bundle</span>
           <span><span className="mr-1 inline-block h-2 w-2 rounded-full bg-primary" />in transit</span>
@@ -282,13 +249,13 @@ function BundlesTab({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-gutter-lg">
       {msg && <Banner tone="success" title="Bundle ready">{msg}</Banner>}
       {err && (
         <Banner tone="error" title="Could not build that bundle">
           {err}
           {cap && (
-            <div className="mt-2">
+            <div className="mt-gutter-sm">
               <Button
                 variant="secondary"
                 onClick={() => { setLines((p) => ({ ...p, [cap.sku]: cap.available })); setErr(null); setCap(null); }}
@@ -300,49 +267,48 @@ function BundlesTab({
         </Banner>
       )}
 
-      <Card>
-        <h3 className="font-semibold text-on-surface">Build a bundle</h3>
-        <p className="mt-1 text-xs text-on-surface-muted">
+      <Card className="p-gutter-lg">
+        <h3 className="font-title text-title-md text-on-surface">Build a bundle</h3>
+        <p className="mt-gutter-xs font-body text-body-sm text-on-surface-muted">
           Goods stay at the hub — bundling only marks them as spoken for.
         </p>
-        <ul className="mt-3 space-y-2">
+        <ul className="mt-gutter-md flex flex-col gap-gutter-sm">
           {stock.filter((s) => s.available > 0).map((s) => {
             const k = skuOf(s.category, s.size);
             return (
-              <li key={k} className="flex items-center justify-between gap-3">
-                <span className="text-sm text-on-surface">
+              <li key={k} className="flex items-center justify-between gap-gutter-md">
+                <span className="font-body text-body-md text-on-surface">
                   {pretty(s.category)} <span className="text-on-surface-muted">({pretty(s.size)})</span>
-                  <span className="ml-2 text-xs text-on-surface-muted">{s.available} loose</span>
+                  <span className="ml-2 font-body text-body-sm text-on-surface-muted">{s.available} loose</span>
                 </span>
-                <input
-                  type="number" min={0} max={s.available}
+                <QtyInput
                   value={lines[k] ?? 0}
-                  onChange={(e) => setLines((p) => ({ ...p, [k]: Math.max(0, Math.min(s.available, Number(e.target.value) || 0)) }))}
-                  className="w-20 rounded-md border border-outline-strong px-2 py-1 text-right text-sm"
-                  aria-label={`Quantity of ${pretty(s.category)} ${pretty(s.size)}`}
+                  max={s.available}
+                  onChange={(n) => setLines((p) => ({ ...p, [k]: n }))}
+                  label={`Quantity of ${pretty(s.category)} ${pretty(s.size)}`}
                 />
               </li>
             );
           })}
         </ul>
-        <div className="mt-4">
+        <div className="mt-gutter-lg">
           <Button full loading={busy} disabled={totalQty === 0} onClick={() => void submit()}>
             Create bundle of {totalQty} unit{totalQty === 1 ? '' : 's'}
           </Button>
         </div>
       </Card>
 
-      <Card>
-        <h3 className="font-semibold text-on-surface">This hub&rsquo;s bundles</h3>
+      <Card className="p-gutter-lg">
+        <h3 className="font-title text-title-md text-on-surface">This hub&rsquo;s bundles</h3>
         {bundles.length === 0 ? (
-          <p className="mt-2 text-sm text-on-surface-muted">None yet.</p>
+          <p className="mt-gutter-sm font-body text-body-sm text-on-surface-muted">None yet.</p>
         ) : (
-          <ul className="mt-3 space-y-2">
+          <ul className="mt-gutter-md flex flex-col gap-gutter-sm">
             {bundles.map((b) => (
-              <li key={b.bundleId} className="flex items-center justify-between gap-3">
+              <li key={b.bundleId} className="flex items-center justify-between gap-gutter-md">
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-on-surface">{b.bundleId}</p>
-                  <p className="truncate text-xs text-on-surface-muted">
+                  <p className="font-label text-label-lg text-on-surface">{b.bundleId}</p>
+                  <p className="truncate font-body text-body-sm text-on-surface-muted">
                     {b.items.map((i) => `${i.qty} × ${pretty(i.category)}`).join(', ')}
                     {b.claimedByName ? ` · ${b.claimedByName}` : ''}
                   </p>
@@ -361,6 +327,12 @@ function BundlesTab({
 
 // ─── Activity feed — the ledger, rendered (§3.4) ────────────────────────────
 
+const FEED_ICON: Record<string, string> = {
+  INTAKE: 'input', INTAKE_RECYCLE: 'recycling',
+  BUNDLE_CREATED: 'inventory_2', CLAIMED: 'local_shipping',
+  DELIVERED: 'check_circle', VARIANCE: 'warning',
+};
+
 const FEED_TONE: Record<string, string> = {
   INTAKE: 'text-sage-text', INTAKE_RECYCLE: 'text-on-surface-muted',
   BUNDLE_CREATED: 'text-info-text', CLAIMED: 'text-primary',
@@ -369,19 +341,20 @@ const FEED_TONE: Record<string, string> = {
 
 function ActivityTab({ feed }: { feed: LedgerView[] }) {
   return (
-    <Card>
-      <h3 className="font-semibold text-on-surface">Activity</h3>
-      <p className="mt-1 text-xs text-on-surface-muted">
+    <Card className="p-gutter-lg">
+      <h3 className="font-title text-title-md text-on-surface">Activity</h3>
+      <p className="mt-gutter-xs font-body text-body-sm text-on-surface-muted">
         Every stock movement, append-only. This is the record; the counters are a cache of it.
       </p>
       {feed.length === 0 ? (
-        <p className="mt-3 text-sm text-on-surface-muted">Nothing logged yet.</p>
+        <p className="mt-gutter-md font-body text-body-sm text-on-surface-muted">Nothing logged yet.</p>
       ) : (
-        <ul className="mt-3 space-y-2.5">
+        <ul className="mt-gutter-md flex flex-col gap-gutter-sm">
           {feed.map((e) => (
-            <li key={e.eventId} className="flex items-baseline gap-3 text-sm">
-              <span className="w-10 shrink-0 text-right text-xs tabular-nums text-on-surface-muted">{ago(e.at)}</span>
-              <span className={cx('shrink-0 text-xs font-semibold uppercase', FEED_TONE[e.type] ?? 'text-on-surface-muted')}>
+            <li key={e.eventId} className="flex items-baseline gap-gutter-md font-body text-body-md">
+              <span className="w-10 shrink-0 text-right font-label text-label-sm tabular-nums text-on-surface-muted">{ago(e.at)}</span>
+              <span className={cx('flex shrink-0 items-center gap-gutter-xs font-label text-label-sm uppercase', FEED_TONE[e.type] ?? 'text-on-surface-muted')}>
+                <Icon name={FEED_ICON[e.type] ?? 'circle'} size={16} />
                 {pretty(e.type)}
               </span>
               <span className="min-w-0 text-on-surface-muted">
@@ -430,8 +403,8 @@ export function HubConsole({ session }: { session: Session }) {
   useEffect(() => { void refresh(); }, [refresh]);
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="flex flex-col gap-gutter-lg">
+      <div className="flex flex-wrap items-end justify-between gap-gutter-md">
         <div className="min-w-[14rem]">
           <Select
             label="Hub"
@@ -440,20 +413,14 @@ export function HubConsole({ session }: { session: Session }) {
             options={hubs.map((h) => ({ value: h.hubId, label: h.name }))}
           />
         </div>
-        <nav className="flex gap-1 rounded-lg bg-surface-muted p-1">
-          {TABS.map((t) => (
-            <button
-              key={t}
-              onClick={() => setTab(t)}
-              className={cx(
-                'rounded-md px-3 py-1.5 text-sm font-medium transition',
-                tab === t ? 'bg-surface text-on-surface shadow-sm' : 'text-on-surface-muted hover:text-on-surface',
-              )}
-            >
-              {t}
-            </button>
-          ))}
-        </nav>
+        <div className="min-w-[16rem]">
+          <Tabs
+            label="Hub console sections"
+            value={tab}
+            onChange={setTab}
+            tabs={TABS.map((t) => [t, t] as const)}
+          />
+        </div>
       </div>
 
       {tab === 'Intake' && <IntakeTab hubId={hubId} session={session} onDone={refresh} />}

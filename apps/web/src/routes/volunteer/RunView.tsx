@@ -12,7 +12,7 @@
  */
 
 import { useCallback, useEffect, useState } from 'react';
-import { Button, Card, StatusPill, Banner, Input } from '@blanket-run/ui';
+import { Button, Card, StatusPill, Banner, Input, Icon, QtyInput } from '@blanket-run/ui';
 import {
   listRuns, listRequests, confirmDelivery, onRequestAmended,
   type RunView as Run, type RequestView,
@@ -53,20 +53,20 @@ function AmendmentCard({
   }
 
   return (
-    <Card className="border-reroute-border bg-reroute-bg">
-      <div className="flex items-center gap-2">
+    <Card className="p-gutter-lg border-reroute-border bg-reroute-bg">
+      <div className="flex items-center gap-gutter-sm">
         <StatusPill tone="amended">Order changed</StatusPill>
-        <span className="text-xs text-reroute-text">while you were driving</span>
+        <span className="font-body text-body-sm text-reroute-text">while you were driving</span>
       </div>
 
-      <h3 className="mt-2 text-base font-semibold text-on-surface">
+      <h3 className="mt-gutter-sm font-headline text-headline-md text-on-surface">
         {request.shelterId} changed what they need
       </h3>
 
       {diff.length > 0 ? (
-        <ul className="mt-3 space-y-1.5">
+        <ul className="mt-gutter-md flex flex-col gap-gutter-xs">
           {diff.map((d) => (
-            <li key={`${d.category}#${d.size}`} className="flex items-baseline justify-between gap-3 text-sm">
+            <li key={`${d.category}#${d.size}`} className="flex items-baseline justify-between gap-gutter-md font-body text-body-md">
               <span className="text-on-surface">{label(d)}</span>
               <span className={d.delta < 0 ? 'font-semibold text-error' : 'font-semibold text-sage-text'}>
                 {d.delta > 0 ? '+' : '−'}{Math.abs(d.delta)}
@@ -78,15 +78,15 @@ function AmendmentCard({
           ))}
         </ul>
       ) : (
-        <p className="mt-2 text-sm text-on-surface-muted">{request.amendmentSummary}</p>
+        <p className="mt-gutter-sm font-body text-body-sm text-on-surface-muted">{request.amendmentSummary}</p>
       )}
 
-      <p className="mt-3 text-xs text-on-surface-muted">
+      <p className="mt-gutter-md font-body text-body-sm text-on-surface-muted">
         You are carrying the original load. Accepting changes your drop list; it does not
         change what is in your van — anything no longer needed goes back to the hub.
       </p>
 
-      <div className="mt-4 flex gap-2">
+      <div className="mt-gutter-lg flex gap-gutter-sm">
         <Button onClick={onAccept}>Accept the new list</Button>
         <Button variant="secondary" onClick={onDecline}>Keep the original</Button>
       </div>
@@ -142,36 +142,33 @@ function DeliveryForm({
   };
 
   return (
-    <Card>
-      <h3 className="font-semibold text-on-surface">Confirm what you handed over</h3>
-      <p className="mt-1 text-xs text-on-surface-muted">
+    <Card className="p-gutter-lg">
+      <h3 className="font-title text-title-md text-on-surface">Confirm what you handed over</h3>
+      <p className="mt-gutter-xs font-body text-body-sm text-on-surface-muted">
         Type what the shelter actually received, not what the run planned.
       </p>
 
-      <div className="mt-3 space-y-2">
+      <div className="mt-gutter-md flex flex-col gap-gutter-sm">
         {run.snapshotItems.map((i) => {
           const k = `${i.category}#${i.size}`;
           return (
-            <div key={k} className="flex items-center justify-between gap-3">
-              <span className="text-sm text-on-surface">{label(i)}</span>
-              <div className="flex items-center gap-2">
-                <input
-                  type="number"
-                  min={0}
-                  max={i.qty}
+            <div key={k} className="flex items-center justify-between gap-gutter-md">
+              <span className="font-body text-body-md text-on-surface">{label(i)}</span>
+              <div className="flex items-center gap-gutter-sm">
+                <QtyInput
                   value={qty[k] ?? 0}
-                  onChange={(e) => setQty((p) => ({ ...p, [k]: Math.max(0, Math.min(i.qty, Number(e.target.value) || 0)) }))}
-                  className="w-20 rounded-md border border-outline-strong px-2 py-1 text-right text-sm"
-                  aria-label={`Delivered ${label(i)}`}
+                  max={i.qty}
+                  onChange={(n) => setQty((p) => ({ ...p, [k]: n }))}
+                  label={`Delivered ${label(i)}`}
                 />
-                <span className="w-16 text-xs text-on-surface-muted">of {i.qty}</span>
+                <span className="w-16 font-body text-body-sm text-on-surface-muted">of {i.qty}</span>
               </div>
             </div>
           );
         })}
       </div>
 
-      <div className="mt-3">
+      <div className="mt-gutter-md">
         <Input
           label="Received by (shelter staff)"
           value={receivedBy}
@@ -181,15 +178,15 @@ function DeliveryForm({
       </div>
 
       {short > 0 && (
-        <p className="mt-3 rounded-md bg-reroute-bg px-3 py-2 text-xs text-reroute-text">
+        <p className="mt-gutter-md rounded-md bg-reroute-bg px-gutter-md py-gutter-sm font-body text-body-sm text-reroute-text">
           {short} unit{short === 1 ? '' : 's'} short of the plan. That is fine — it will be
           recorded as a variance and returned to {run.hubId}, not written off.
         </p>
       )}
 
-      {err && <p className="mt-3 text-sm text-error">{err}</p>}
+      {err && <p className="mt-gutter-md font-body text-body-sm text-error">{err}</p>}
 
-      <div className="mt-4">
+      <div className="mt-gutter-lg">
         <Button full loading={busy} disabled={actual === 0} onClick={() => void submit()}>
           Confirm delivery of {actual} unit{actual === 1 ? '' : 's'}
         </Button>
@@ -228,11 +225,11 @@ export function RunViewScreen({ session }: { session: Session }) {
     return () => offs.forEach((off) => off());
   }, [runs]);
 
-  if (loading) return <p className="py-10 text-center text-sm text-on-surface-muted">Loading your runs…</p>;
+  if (loading) return <p className="py-gutter-xl text-center font-body text-body-sm text-on-surface-muted">Loading your runs…</p>;
 
   if (done) {
     return (
-      <div className="space-y-4">
+      <div className="flex flex-col gap-gutter-lg">
         <Banner tone="success" title="Delivered">{done}</Banner>
         <Button variant="secondary" onClick={() => { setDone(null); void refresh(); }}>Back to my runs</Button>
       </div>
@@ -241,8 +238,8 @@ export function RunViewScreen({ session }: { session: Session }) {
 
   if (runs.length === 0) {
     return (
-      <Card>
-        <p className="text-sm text-on-surface-muted">
+      <Card className="p-gutter-lg">
+        <p className="font-body text-body-sm text-on-surface-muted">
           No run in progress. Claim a bundle from the board and it will appear here.
         </p>
       </Card>
@@ -250,14 +247,14 @@ export function RunViewScreen({ session }: { session: Session }) {
   }
 
   return (
-    <div className="space-y-4">
-      <h2 className="text-lg font-semibold text-on-surface">Your run</h2>
+    <div className="flex flex-col gap-gutter-lg">
+      <h2 className="font-headline text-headline-lg text-on-surface">Your run</h2>
 
       {runs.map((run) => {
         const req = requests[run.requestId];
         const amended = req && (req.status === 'AMENDED' || req.version > run.requestVersionSeen);
         return (
-          <div key={run.runId} className="space-y-3">
+          <div key={run.runId} className="flex flex-col gap-gutter-md">
             {amended && req && (
               <AmendmentCard
                 request={req}
@@ -267,29 +264,29 @@ export function RunViewScreen({ session }: { session: Session }) {
               />
             )}
 
-            <Card>
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="font-semibold text-on-surface">{run.bundleId}</h3>
+            <Card className="p-gutter-lg">
+              <div className="flex items-center justify-between gap-gutter-sm">
+                <h3 className="font-title text-title-md text-on-surface">{run.bundleId}</h3>
                 <StatusPill tone="claimed">In progress</StatusPill>
               </div>
 
-              <ol className="mt-3 space-y-2">
+              <ol className="mt-gutter-md flex flex-col gap-gutter-sm">
                 {run.stops.map((s, i) => (
-                  <li key={`${s.kind}-${i}`} className="flex gap-3">
-                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-surface-muted text-[11px] font-semibold text-on-surface-muted">
-                      {i + 1}
+                  <li key={`${s.kind}-${i}`} className="flex gap-gutter-md">
+                    <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-surface-muted text-on-surface-muted">
+                      <Icon name={s.kind === 'PICKUP' ? 'inventory_2' : 'home_work'} size={16} />
                     </span>
                     <div>
-                      <p className="text-xs font-semibold uppercase tracking-wide text-on-surface-muted">
+                      <p className="font-label text-label-sm uppercase text-on-surface-muted">
                         {s.kind === 'PICKUP' ? 'Pick up' : 'Drop off'}
                       </p>
-                      <p className="text-sm text-on-surface">{s.address}</p>
+                      <p className="font-body text-body-md text-on-surface">{s.address}</p>
                     </div>
                   </li>
                 ))}
               </ol>
 
-              <p className="mt-3 text-sm text-on-surface">
+              <p className="mt-gutter-md font-body text-body-md text-on-surface">
                 {run.snapshotItems.map((i) => `${i.qty} × ${label(i)}`).join(', ')}
               </p>
             </Card>
