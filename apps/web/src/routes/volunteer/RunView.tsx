@@ -1,9 +1,14 @@
 /**
- * apps/web/src/routes/volunteer/RunView.tsx — OWNER: Aaryaa (§9 items 4–5).
+ * apps/web/src/routes/volunteer/RunView.tsx — OWNER: Aaryaa (§9 items 4–6).
  *
  * The volunteer's claimed pickups, the Amendment Card, and the confirm-delivery
  * step. Three things on one screen because they are one task: drive, find out
  * the order changed, hand over what you actually have.
+ *
+ * A run arrives here CLAIMED and leaves DELIVERED, and the screen shows exactly
+ * one next action at each stage — collect it, then hand it over. The two are
+ * never offered at once: a delivery form on a bundle still sitting at the hub
+ * invites a volunteer to confirm goods they are not carrying.
  *
  * The Amendment Card is the second graded requirement's visible half (§3.3,
  * W8). It shows the item-level diff the backend computed — not "this request
@@ -14,7 +19,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Button, Card, StatusPill, Banner, Input, Icon, QtyInput } from '@blanket-run/ui';
 import {
-  listRuns, listRequests, confirmDelivery, onRequestAmended,
+  listRuns, listRequests, confirmDelivery, startRun, onRequestAmended,
   type RunView as Run, type RequestView,
 } from '../../api.js';
 import type { Session } from '../../session.js';
@@ -89,6 +94,51 @@ function AmendmentCard({
       <div className="mt-gutter-lg flex gap-gutter-sm">
         <Button onClick={onAccept}>Accept the new list</Button>
         <Button variant="secondary" onClick={onDecline}>Keep the original</Button>
+      </div>
+    </Card>
+  );
+}
+
+/**
+ * §W7 — the pickup half. Until the volunteer says they have the bundle in the
+ * van, nothing about this run is physically true except that it is theirs.
+ */
+function StartRunCard({ run, session, onStarted }: {
+  run: Run;
+  session: Session;
+  onStarted: () => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  const go = async () => {
+    setBusy(true);
+    setErr(null);
+    const res = await startRun({
+      runId: run.runId,
+      volunteerId: session.userId,
+      actor: session.displayName,
+    });
+    setBusy(false);
+    if (res.ok) onStarted();
+    else setErr(res.error.message);
+  };
+
+  return (
+    <Card className="p-gutter-lg">
+      <h3 className="font-title text-title-md text-on-surface">Collect it from the hub</h3>
+      <p className="mt-gutter-xs font-body text-body-sm text-on-surface-muted">
+        Show the bundle code <span className="font-semibold text-on-surface">{run.bundleId}</span> at
+        the gate. Tap below once it is in your vehicle — the hub needs to know the goods have
+        actually gone, and the shelter is told you are on the way.
+      </p>
+
+      {err && <p className="mt-gutter-md font-body text-body-sm text-error">{err}</p>}
+
+      <div className="mt-gutter-lg">
+        <Button full loading={busy} onClick={() => void go()}>
+          I have collected it — start the run
+        </Button>
       </div>
     </Card>
   );
@@ -203,7 +253,12 @@ export function RunViewScreen({ session, active = true }: { session: Session; ac
   const [done, setDone] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
-    const mine = await listRuns(session.userId, 'IN_PROGRESS');
+    // Both live statuses, not just IN_PROGRESS: a run the volunteer has claimed
+    // but not yet collected belongs on this screen more than anywhere else --
+    // it is the thing they are about to do. Asking for RUN#IN_PROGRESS alone
+    // would show "no run" to someone who has just claimed a bundle.
+    const all = await listRuns(session.userId);
+    const mine = all.filter((r) => r.status === 'CLAIMED' || r.status === 'IN_PROGRESS');
     setRuns(mine);
     const byId: Record<string, RequestView> = {};
     await Promise.all(
@@ -254,7 +309,7 @@ export function RunViewScreen({ session, active = true }: { session: Session; ac
     return (
       <Card className="p-gutter-lg">
         <p className="font-body text-body-sm text-on-surface-muted">
-          No run in progress. Claim a bundle from the board and it will appear here.
+          No active run. Claim a bundle from the board and it will appear here.
         </p>
       </Card>
     );
@@ -267,6 +322,7 @@ export function RunViewScreen({ session, active = true }: { session: Session; ac
       {runs.map((run) => {
         const req = requests[run.requestId];
         const amended = req && (req.status === 'AMENDED' || req.version > run.requestVersionSeen);
+        const onTheRoad = run.status === 'IN_PROGRESS';
         return (
           <div key={run.runId} className="flex flex-col gap-gutter-md">
             {amended && req && (
@@ -281,7 +337,7 @@ export function RunViewScreen({ session, active = true }: { session: Session; ac
             <Card className="p-gutter-lg">
               <div className="flex items-center justify-between gap-gutter-sm">
                 <h3 className="font-title text-title-md text-on-surface">{run.bundleId}</h3>
-                <StatusPill tone="claimed">In progress</StatusPill>
+                <StatusPill tone="claimed">{onTheRoad ? 'On the road' : 'Claimed — not collected'}</StatusPill>
               </div>
 
               <ol className="mt-gutter-md flex flex-col gap-gutter-sm">
@@ -305,7 +361,11 @@ export function RunViewScreen({ session, active = true }: { session: Session; ac
               </p>
             </Card>
 
-            <DeliveryForm run={run} session={session} onDone={setDone} />
+            {onTheRoad ? (
+              <DeliveryForm run={run} session={session} onDone={setDone} />
+            ) : (
+              <StartRunCard run={run} session={session} onStarted={() => void refresh()} />
+            )}
           </div>
         );
       })}

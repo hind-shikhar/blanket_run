@@ -171,7 +171,8 @@ export interface RequestView {
 export interface RunView {
   runId: string; volunteerId: string; status: string; hubId: string; shelterId: string;
   bundleId: string; requestId: string; snapshotItems: LineItem[]; requestVersionSeen: number;
-  startedAt: string; stops: Array<{ kind: string; address: string; lat: number; lng: number }>;
+  claimedAt: string; startedAt?: string | null;
+  stops: Array<{ kind: string; address: string; lat: number; lng: number }>;
   deliveredQty?: number | null; variance?: number | null;
 }
 
@@ -189,7 +190,7 @@ export interface LedgerView { eventId: string; at: string; type: string; sku?: s
 const F = {
   bundle: 'bundleId hubId city status version totalQty updatedAt claimedBy claimedByName items',
   request: 'requestId shelterId city status version requestedQty committedQty deliveredQty priority neededBy amendmentSummary amendmentMaterial amendmentDiff items',
-  run: 'runId volunteerId status hubId shelterId bundleId requestId requestVersionSeen startedAt snapshotItems stops',
+  run: 'runId volunteerId status hubId shelterId bundleId requestId requestVersionSeen claimedAt startedAt snapshotItems stops',
 };
 
 export const listBoardBundles = (city: string) =>
@@ -296,6 +297,16 @@ export const confirmDelivery = (v: {
   gql<{ runId: string; deliveredQty: number; variance: number; returnedToAvailable: number; requestStatus: string }>(
     `mutation($runId:String!,$volunteerId:String!,$shelterId:String!,$requestId:String!,$hubId:String!,$deliveredItems:AWSJSON!,$receivedBy:String){confirmDelivery(runId:$runId,volunteerId:$volunteerId,shelterId:$shelterId,requestId:$requestId,hubId:$hubId,deliveredItems:$deliveredItems,receivedBy:$receivedBy){ok data error { code message context }}}`,
     { ...v, deliveredItems: JSON.stringify(v.deliveredItems) }, 'confirmDelivery');
+
+/**
+ * W7 — the volunteer collected the bundle and is driving. CLAIMED -> IN_PROGRESS.
+ * `alreadyStarted` comes back true for a double tap on a bad connection, which
+ * is a success, not an error: the run is on the road either way.
+ */
+export const startRun = (v: { runId: string; volunteerId: string; actor?: string }) =>
+  gql<{ runId: string; status: string; startedAt: string; alreadyStarted: boolean }>(
+    `mutation($runId:String!,$volunteerId:String!,$actor:String){startRun(runId:$runId,volunteerId:$volunteerId,actor:$actor){ok data error { code message context }}}`,
+    v, 'startRun');
 
 // ─── Subscriptions (§6 — Aaryaa's board, Parth's amendment card) ────────────
 

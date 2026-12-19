@@ -47,6 +47,10 @@ const EVENTS: Array<{
   { hubId: 'H-NOIDA-62', type: 'DELIVERED', runId: 'R-RUN0000C3', delta: -17, actor: 'Shelter staff — R. Devi', reason: '17/20 delivered to S-KAPASHERA', minutes: 1140 },
   { hubId: 'H-NOIDA-62', type: 'VARIANCE', runId: 'R-RUN0000C3', delta: 3, actor: 'Shelter staff — R. Devi', reason: 'planned 20, delivered 17; 3 returned to available at H-NOIDA-62', minutes: 1140 },
   { hubId: 'H-OKHLA-3', type: 'CLAIMED', bundleId: 'B-5TD', delta: 30, actor: 'Ananya Rao', reason: 'claimed against R-SL-0005', minutes: 42 },
+  // W7 — B-5TD was claimed AND collected; B-3QP was claimed and is still on the
+  // floor. The hub can tell the two apart only because startRun writes this.
+  { hubId: 'H-OKHLA-3', type: 'RUN_STARTED', runId: 'R-RUN0000A1', bundleId: 'B-5TD', actor: 'Ananya Rao', reason: 'V-ANANYA collected B-5TD and left for S-SEELAMPUR', minutes: 40 },
+  { hubId: 'H-OKHLA-3', type: 'CLAIMED', bundleId: 'B-3QP', delta: 12, actor: 'Tenzin Dorjee', reason: 'claimed against R-SL-0005', minutes: 12 },
 ];
 
 export function ledgerItems(): Array<Record<string, unknown>> {

@@ -15,6 +15,7 @@ import { createBundle } from './functions/create-bundle/resource.js';
 import { createRequest } from './functions/create-request/resource.js';
 import { amendRequest } from './functions/amend-request/resource.js';
 import { confirmDelivery } from './functions/confirm-delivery/resource.js';
+import { startRun } from './functions/start-run/resource.js';
 
 /**
  * amplify/backend.ts — OWNER: Shikhar. Nobody else edits this file (§8).
@@ -28,6 +29,7 @@ const backend = defineBackend({
   createRequest,
   amendRequest,
   confirmDelivery,
+  startRun,
 });
 
 /**
@@ -118,6 +120,7 @@ const functions = [
   backend.createRequest,
   backend.amendRequest,
   backend.confirmDelivery,
+  backend.startRun,
 ];
 
 for (const fn of functions) {
@@ -140,6 +143,7 @@ backend.addOutput({
     createRequestFunctionName: backend.createRequest.resources.lambda.functionName,
     amendRequestFunctionName: backend.amendRequest.resources.lambda.functionName,
     confirmDeliveryFunctionName: backend.confirmDelivery.resources.lambda.functionName,
+    startRunFunctionName: backend.startRun.resources.lambda.functionName,
     region: stack.region,
   },
 });

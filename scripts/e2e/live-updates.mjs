@@ -112,14 +112,33 @@ try {
     left, left ? `${watched} gone` : `${watched} still listed after 15s`);
   await watcher.screenshot({ path: resolve(SHOTS, 'amend-01b-watcher.png') });
 
-  note('\n[2/4] volunteer opens the run and stays there, untouched');
+  note('\n[2/4] volunteer collects the bundle, then stays on the run, untouched');
   await page.getByRole('tab', { name: /my run/i }).click();
   await page.waitForTimeout(2500);
   const runText = await page.innerText('body');
   ok('the run screen shows a claimed run',
     /confirm|deliver|pickup|collect|on the way|claimed/i.test(runText),
     runText.replace(/\s+/g, ' ').slice(0, 90));
-  ok('no Amendment Card yet — nothing has changed', !/order changed/i.test(runText));
+
+  /**
+   * W7 — a claim is not a departure. The run arrives here CLAIMED and the only
+   * thing offered is "I have collected it"; the delivery form must NOT be on
+   * screen yet, because a volunteer cannot hand over goods still on the hub
+   * floor. Tapping it goes through AppSync with the volunteer's real token,
+   * which is the only path a user ever takes.
+   */
+  ok('a claimed run offers collection, not a delivery form',
+    /collected it/i.test(runText) && !/confirm what you handed over/i.test(runText),
+    runText.replace(/\s+/g, ' ').slice(0, 90));
+
+  await page.getByRole('button', { name: /collected it/i }).click();
+  await page.waitForTimeout(3000);
+  const startedText = await page.innerText('body');
+  ok('starting the run swaps collection for the delivery form (CLAIMED → IN_PROGRESS)',
+    /confirm what you handed over/i.test(startedText) && /on the road/i.test(startedText),
+    startedText.replace(/\s+/g, ' ').slice(0, 90));
+
+  ok('no Amendment Card yet — nothing has changed', !/order changed/i.test(startedText));
   await page.screenshot({ path: resolve(SHOTS, 'amend-02-run-before.png') });
 
   // Which request is this run against? Read it from the app's own state.

@@ -5,6 +5,7 @@ import { createBundle } from '../functions/create-bundle/resource.js';
 import { createRequest } from '../functions/create-request/resource.js';
 import { amendRequest } from '../functions/amend-request/resource.js';
 import { confirmDelivery } from '../functions/confirm-delivery/resource.js';
+import { startRun } from '../functions/start-run/resource.js';
 
 /**
  * amplify/data/resource.ts — OWNER: Shikhar. THE SCHEMA IS FROZEN (§12 risk row).
@@ -110,6 +111,8 @@ const schema = a.schema({
     stops: a.json(),
     snapshotItems: a.json(),
     requestVersionSeen: a.integer(),
+    /** Set at claim time. `startedAt` is set later, by startRun (W7). */
+    claimedAt: a.string(),
     startedAt: a.string(),
     deliveredAt: a.string(),
   }),
@@ -312,6 +315,23 @@ const schema = a.schema({
     .returns(a.ref('MutationResult'))
     .authorization((allow) => [allow.authenticated()])
     .handler(a.handler.function(confirmDelivery)),
+
+  /**
+   * Aaryaa — W7. The volunteer has the bundle and is driving.
+   *
+   * CLAIMED -> IN_PROGRESS, which is what makes §5 access pattern 7
+   * (`SK begins_with RUN#IN_PROGRESS`) mean a van that is actually out.
+   */
+  startRun: a
+    .mutation()
+    .arguments({
+      runId: a.string().required(),
+      volunteerId: a.string().required(),
+      actor: a.string(),
+    })
+    .returns(a.ref('MutationResult'))
+    .authorization((allow) => [allow.authenticated()])
+    .handler(a.handler.function(startRun)),
 
   // ── Subscriptions (§6) ──────────────────────────────────────────────────
   // Aaryaa owns onBundleChanged, Parth owns onRequestAmended.
