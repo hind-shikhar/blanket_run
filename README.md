@@ -32,7 +32,7 @@ contention**:
 ```bash
 npm install
 npm run race     # 10 volunteers claim one bundle. Exactly one wins. No AWS needed.
-npm test         # 41 tests: contention core, amendment diff, and the seed data
+npm test         # 44 tests: contention core, amendment diff, and the seed data
 npm run dev      # http://localhost:5173
 ```
 
@@ -40,14 +40,21 @@ npm run dev      # http://localhost:5173
 expressions, so it works with no AWS account. The three checks that need the deployed
 backend are:
 
+Each of them mutates the shared table, so **reseed between suites** — otherwise the next
+one starts against a world the last one already spent, and fails with `INSUFFICIENT_STOCK`:
+
 ```bash
-npm run seed                     # fixtures, and forget every claim made against them
-npm run golden                   # intake → bundle → request → claim → amend → deliver
+npm run reset && npm run seed    # fixtures, and forget every claim made against them
+npm run golden                   # intake → bundle → request → claim → start → amend → deliver
 npm run race -- --mode=lambda    # the same race through real DynamoDB isolation
-npm run edge                     # 39 boundary conditions, each asserting a TYPED code
+npm run edge                     # 47 boundary conditions, each asserting a TYPED code
 npm run live                     # both live subscriptions, in two real browsers
 npm run e2e                      # both consoles in a real browser + a two-browser race
 ```
+
+`npm run live` and `npm run e2e` drive a browser against `npm run dev`, so start that first.
+`npm run golden` prints 35 assertions; `npm run edge` prints 47. Both are expected to be
+green, and a single red line is a real failure, not noise.
 
 `npm run edge` is the one that earns its keep: 39 boundary cases — a mistyped hub id, a
 quantity the bundle does not hold, an amendment that would strip goods already in a van,
@@ -64,7 +71,7 @@ won. Create its Cognito identities once with `npm run e2e:users`.
 ## Shape
 
 ```
-amplify/            backend — auth, the frozen schema, six Lambdas, the single table (CDK)
+amplify/            backend — auth, the frozen schema, seven Lambdas, the single table (CDK)
 packages/domain/    the hand-written contract: types, the 7 error codes, key builders
 packages/fixtures/  state-complete seed data, one slice per owner
 packages/ui/        design tokens and components, from the Stitch export

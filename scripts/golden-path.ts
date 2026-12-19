@@ -161,8 +161,38 @@ async function main() {
     afterClaim.total === afterBundle.total,
     `total ${afterClaim.total}`);
 
-  // ── 5. Run visible (Aaryaa) ───────────────────────────────────────────────
-  console.log(c.cyan('\n  5. the run is visible to the volunteer — Aaryaa'));
+  // ── 5. Run visible, then started (Aaryaa) ─────────────────────────────────
+  console.log(c.cyan('\n  5. the run is visible to the volunteer, and starting it — Aaryaa'));
+
+  // A claim puts the run in CLAIMED, not on the road: the bundle is still on the
+  // hub floor until the volunteer says otherwise (W7).
+  const claimedRuns = await ddb.send(new QueryCommand({
+    TableName: TABLE,
+    KeyConditionExpression: 'PK = :pk AND begins_with(SK, :sk)',
+    ExpressionAttributeValues: { ':pk': `VOL#${VOL}`, ':sk': 'RUN#CLAIMED' },
+  }));
+  const claimedRun = (claimedRuns.Items ?? []).find((i) => i['runId'] === run.runId);
+  check('the claim creates the run as CLAIMED, not already driving',
+    claimedRun !== undefined && claimedRun['status'] === 'CLAIMED',
+    `${(claimedRuns.Items ?? []).length} claimed run(s)`);
+  check('a run that has not started carries no startedAt',
+    claimedRun?.['startedAt'] === undefined && typeof claimedRun?.['claimedAt'] === 'string');
+
+  // Delivering something you never collected is not a delivery.
+  const earlyDeliver = await call('confirmDeliveryFunctionName', {
+    runId: run.runId, volunteerId: VOL, shelterId: SHELTER, requestId: r.requestId, hubId: HUB,
+    deliveredItems: JSON.stringify([{ category: 'JACKET', size: 'ADULT', qty: 1 }]),
+  });
+  check('confirming a delivery before the run started is refused',
+    !earlyDeliver.ok && earlyDeliver.error?.code === 'VALIDATION',
+    earlyDeliver.error?.code ?? 'accepted it');
+
+  const started = await call('startRunFunctionName', { runId: run.runId, volunteerId: VOL, actor: 'Golden Path' });
+  check('startRun moves the run onto the road', started.ok, started.error?.message ?? '');
+  check('...and stamps when they actually set off',
+    typeof dataOf<{ startedAt: string }>(started).startedAt === 'string',
+    dataOf<{ startedAt: string }>(started).startedAt ?? '');
+
   const runs = await ddb.send(new QueryCommand({
     TableName: TABLE,
     KeyConditionExpression: 'PK = :pk AND begins_with(SK, :sk)',
@@ -171,6 +201,31 @@ async function main() {
   const theRun = (runs.Items ?? []).find((i) => i['runId'] === run.runId);
   check('the volunteer has exactly one run in progress', (runs.Items ?? []).length === 1,
     `${runs.Items?.length ?? 0} run(s)`);
+  check('the run exists in exactly ONE status partition — it moved, not copied',
+    (await ddb.send(new QueryCommand({
+      TableName: TABLE,
+      KeyConditionExpression: 'PK = :pk AND begins_with(SK, :sk)',
+      ExpressionAttributeValues: { ':pk': `VOL#${VOL}`, ':sk': 'RUN#' },
+    }))).Items?.filter((i) => i['runId'] === run.runId).length === 1);
+  check('a second startRun is reported as already started, not as a fresh departure',
+    await (async () => {
+      const again = await call('startRunFunctionName', { runId: run.runId, volunteerId: VOL });
+      return again.ok && dataOf<{ alreadyStarted: boolean }>(again).alreadyStarted === true;
+    })());
+  check('the hub ledger records the departure (§2.2)', await (async () => {
+    const led = await ddb.send(new QueryCommand({
+      TableName: TABLE,
+      KeyConditionExpression: 'PK = :pk',
+      ExpressionAttributeValues: { ':pk': `LEDGER#${HUB}` },
+    }));
+    return (led.Items ?? []).some((e) => e['type'] === 'RUN_STARTED' && e['runId'] === run.runId);
+  })());
+  check('...and moves no stock: custody changed, counters did not', await (async () => {
+    const now = await stockRow();
+    return now.allocated === afterClaim.allocated
+      && now.committed === afterClaim.committed
+      && now.total === afterClaim.total;
+  })());
   check('the run carries its stops embedded, no second read (§5)',
     Array.isArray(theRun?.['stops']) && (theRun!['stops'] as unknown[]).length >= 2,
     `${(theRun?.['stops'] as unknown[] | undefined)?.length ?? 0} stops`);

@@ -47,7 +47,14 @@ export type BundleStatus = (typeof BUNDLE_STATUSES)[number];
 export const REQUEST_STATUSES = ['OPEN', 'PARTIAL', 'AMENDED', 'CLOSED', 'CANCELLED'] as const;
 export type RequestStatus = (typeof REQUEST_STATUSES)[number];
 
-export const RUN_STATUSES = ['IN_PROGRESS', 'DELIVERED', 'CANCELLED'] as const;
+// CLAIMED is the run's first state, not a synonym for IN_PROGRESS. A claim is a
+// promise ("this bundle is mine"); setting off is a separate, later fact that
+// only the volunteer knows. Keeping them apart is what lets §5 access pattern 7
+// -- SK begins_with RUN#IN_PROGRESS -- mean "actually on the road" rather than
+// "has at some point tapped Claim", and it gives startRun (W7) a transition to
+// make. The hub reads the same distinction on its activity feed: a bundle that
+// is claimed but not collected is still sitting on the floor.
+export const RUN_STATUSES = ['CLAIMED', 'IN_PROGRESS', 'DELIVERED', 'CANCELLED'] as const;
 export type RunStatus = (typeof RUN_STATUSES)[number];
 
 export const PRIORITIES = ['CRITICAL', 'HIGH', 'NORMAL'] as const;
@@ -177,7 +184,14 @@ export interface Run {
   snapshotItems: LineItem[];
   /** Which request version the volunteer agreed to (§3.3.4). */
   requestVersionSeen: number;
-  startedAt: string;
+  /** When the bundle became theirs. Always set -- a run begins as CLAIMED. */
+  claimedAt: string;
+  /**
+   * When they actually set off, stamped by startRun. Absent while CLAIMED: a
+   * run that has not started has no start time, and inventing one at claim time
+   * is how "how long has this van been out?" quietly became unanswerable.
+   */
+  startedAt?: string;
   deliveredAt?: string;
 }
 
@@ -187,6 +201,7 @@ export const LEDGER_EVENT_TYPES = [
   'INTAKE',
   'BUNDLE_CREATED',
   'BUNDLE_CLAIMED',
+  'RUN_STARTED',
   'DELIVERED',
   'VARIANCE',
   'REQUEST_CREATED',

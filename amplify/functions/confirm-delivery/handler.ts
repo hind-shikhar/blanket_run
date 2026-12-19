@@ -18,6 +18,10 @@
  * The run's status lives in its SORT KEY (RUN#<status>#<runId>, §5), so moving
  * IN_PROGRESS → DELIVERED is a Delete + Put, not an Update. Both sit inside the
  * same transaction, so a run can never exist twice or vanish.
+ *
+ * Only an IN_PROGRESS run can be delivered. A run still sitting in CLAIMED has
+ * not been collected from the hub, and nothing can be handed over at a shelter
+ * that was never picked up — see startRun (W7).
  */
 
 import { TransactWriteCommand, GetCommand } from '@aws-sdk/lib-dynamodb';
@@ -65,6 +69,20 @@ export const handler: Schema['confirmDelivery']['functionHandler'] = async (even
   const run = runRes.Item as Run | undefined;
   const request = reqRes.Item as ShelterRequest | undefined;
   if (!run) {
+    // A run that is still CLAIMED exists; it just has not left the hub. Saying
+    // "no such run" there would be a lie, and the volunteer's recovery is one
+    // tap away, so name it: they have not told us they collected the bundle.
+    const claimed = await ddb.send(new GetCommand({
+      TableName: TABLE, Key: key.run(volunteerId, 'CLAIMED', runId),
+    }));
+    if (claimed.Item) {
+      return fail(
+        'VALIDATION',
+        'This run has not been started yet. Confirm you have collected the bundle ' +
+          'from the hub first.',
+        { runId, volunteerId, status: 'CLAIMED' },
+      );
+    }
     return fail('NOT_FOUND', 'No run in progress with that id for this volunteer.', {
       runId, volunteerId,
     });

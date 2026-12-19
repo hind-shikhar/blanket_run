@@ -22,6 +22,7 @@ import {
   DynamoDBDocumentClient,
   GetCommand,
   PutCommand,
+  QueryCommand,
 } from '@aws-sdk/lib-dynamodb';
 import { key, gsi1 } from '@blanket-run/domain';
 import { readOutputs } from './lib/table.js';
@@ -322,7 +323,49 @@ async function main() {
     !!am?.summary && /child/i.test(am.summary), am?.summary ?? '');
 
   // ── Delivery ─────────────────────────────────────────────────────────────
-  section('5. confirmDelivery — reality beats plan (§2.4)');
+  section('5. startRun — leaving the hub is its own fact (W7)');
+
+  expectCode('starting a run that does not exist is refused',
+    await call('startRunFunctionName', { runId: 'R-NO-SUCH-RUN', volunteerId: VOL }), 'NOT_FOUND');
+
+  expectCode('starting someone else\'s run is refused',
+    await call('startRunFunctionName', { runId, volunteerId: 'V-SOMEONE-ELSE' }), 'NOT_FOUND');
+
+  expectCode('a delivery before the run has started is refused',
+    await call('confirmDeliveryFunctionName', {
+      runId, volunteerId: VOL, shelterId: SHELTER, requestId: req.requestId, hubId: HUB,
+      deliveredItems: JSON.stringify([{ category: 'BLANKET', size: 'ADULT', qty: 1 }]),
+    }), 'VALIDATION');
+
+  const committedBeforeStart = await Promise.all([stock('BLANKET', 'ADULT'), stock('JACKET', 'ADULT')]);
+  const start = await call('startRunFunctionName', { runId, volunteerId: VOL, actor: 'Edge volunteer' });
+  check('the volunteer reports they have collected it', start.ok, start.error?.message ?? '');
+  check('...and the departure time is recorded',
+    typeof dataOf<{ startedAt: string }>(start)?.startedAt === 'string');
+
+  const committedAfterStart = await Promise.all([stock('BLANKET', 'ADULT'), stock('JACKET', 'ADULT')]);
+  check('starting a run moves no stock — custody is not a counter',
+    committedAfterStart.every((s, i) =>
+      s.committed === committedBeforeStart[i]!.committed
+      && s.available === committedBeforeStart[i]!.available
+      && s.allocated === committedBeforeStart[i]!.allocated),
+    `committed ${committedAfterStart.map((s) => s.committed).join('/')}`);
+
+  const restart = await call('startRunFunctionName', { runId, volunteerId: VOL });
+  check('a second tap on a bad connection is a success, not an error',
+    restart.ok && dataOf<{ alreadyStarted: boolean }>(restart)?.alreadyStarted === true,
+    restart.error?.code ?? 'alreadyStarted');
+
+  check('the run exists in exactly one status partition after starting', await (async () => {
+    const q = await ddb.send(new QueryCommand({
+      TableName: TABLE,
+      KeyConditionExpression: 'PK = :pk AND begins_with(SK, :sk)',
+      ExpressionAttributeValues: { ':pk': `VOL#${VOL}`, ':sk': 'RUN#' },
+    }));
+    return (q.Items ?? []).filter((i) => i['runId'] === runId).length === 1;
+  })());
+
+  section('6. confirmDelivery — reality beats plan (§2.4)');
 
   expectCode('delivering more than the van is carrying is refused',
     await call('confirmDeliveryFunctionName', {

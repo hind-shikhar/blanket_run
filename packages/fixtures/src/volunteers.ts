@@ -5,10 +5,11 @@
  * Written by Shikhar on 18 Dec; Aaryaa owns it from here.
  *
  * STATE-COMPLETE (§8 decoupler 2) — this is the slice that makes Aaryaa's four
- * screens buildable with no claim ever having happened: one IN_PROGRESS run to
- * render the run view, one DELIVERED run with a variance to render history
- * honestly, and one IN_PROGRESS run against the AMENDED request so the
- * Amendment Card has something real to show.
+ * screens buildable with no claim ever having happened: one CLAIMED run that has
+ * not left the hub, so the start-run step renders; one IN_PROGRESS run to render
+ * the run sheet; one DELIVERED run with a variance to render history honestly;
+ * and an IN_PROGRESS run against the AMENDED request so the Amendment Card has
+ * something real to show.
  */
 
 import { key, type Category, type RunStop, type Size } from '@blanket-run/domain';
@@ -50,11 +51,19 @@ function stopsFor(hubId: string, shelterId: string): RunStop[] {
 }
 
 const RUNS: Array<{
-  volunteerId: string; runId: string; status: 'IN_PROGRESS' | 'DELIVERED';
+  volunteerId: string; runId: string; status: 'CLAIMED' | 'IN_PROGRESS' | 'DELIVERED';
   hubId: string; shelterId: string; bundleId: string; requestId: string;
   snapshotItems: Line[]; requestVersionSeen: number; ageHours: number;
   deliveredItems?: Line[]; receivedBy?: string;
 }> = [
+  {
+    // Claimed, still on the hub floor. The volunteer has not collected it, so
+    // it has a claimedAt and no startedAt — startRun (W7) is the missing step.
+    volunteerId: 'V-TENZIN', runId: 'R-RUN0000D4', status: 'CLAIMED',
+    hubId: 'H-OKHLA-3', shelterId: 'S-SEELAMPUR', bundleId: 'B-3QP', requestId: 'R-SL-0005',
+    snapshotItems: [{ category: 'WARM_WEAR', size: 'CHILD', qty: 12 }],
+    requestVersionSeen: 1, ageHours: 0.2,
+  },
   {
     volunteerId: 'V-ANANYA', runId: 'R-RUN0000A1', status: 'IN_PROGRESS',
     hubId: 'H-OKHLA-3', shelterId: 'S-SEELAMPUR', bundleId: 'B-5TD', requestId: 'R-SL-0005',
@@ -108,7 +117,10 @@ export function volunteersItems(): Array<Record<string, unknown>> {
       snapshotItems: r.snapshotItems,
       plannedQty,
       requestVersionSeen: r.requestVersionSeen,
-      startedAt: at,
+      // A run that has not started has no start time. Stamping one anyway is
+      // exactly the fiction startRun exists to remove.
+      claimedAt: at,
+      ...(r.status === 'CLAIMED' ? {} : { startedAt: at }),
       updatedAt: at,
       ...(r.deliveredItems
         ? {

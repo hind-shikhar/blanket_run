@@ -69,7 +69,8 @@ const STOCK: Array<[string, Category, Size, number, number, number]> = [
   ['H-OKHLA-3', 'JACKET', 'ADULT', 95, 25, 0],
   ['H-OKHLA-3', 'JACKET', 'CHILD', 48, 0, 0],
   ['H-OKHLA-3', 'SLEEPING_BAG', 'ADULT', 36, 0, 0],
-  ['H-OKHLA-3', 'WARM_WEAR', 'CHILD', 120, 0, 0],
+  // 12 committed = B-3QP, claimed by Tenzin and not yet collected.
+  ['H-OKHLA-3', 'WARM_WEAR', 'CHILD', 108, 0, 12],
 
   // Rohini — small, and nearly out of the one thing it is asked for.
   ['H-ROHINI-7', 'BLANKET', 'ADULT', 22, 0, 0],
@@ -112,6 +113,14 @@ const BUNDLES: Array<{
     hubId: 'H-OKHLA-3', bundleId: 'B-5TD', status: 'CLAIMED', ageHours: 1,
     items: [{ category: 'BLANKET', size: 'ADULT', qty: 30 }],
     claimedBy: 'V-ANANYA', claimedByName: 'Ananya Rao',
+  },
+  {
+    // Claimed but NOT yet collected — the pair to R-RUN0000D4 in the volunteer
+    // slice. From the hub's side this bundle is spoken for and still on the
+    // floor, which is the distinction startRun (W7) exists to record.
+    hubId: 'H-OKHLA-3', bundleId: 'B-3QP', status: 'CLAIMED', ageHours: 0.2,
+    items: [{ category: 'WARM_WEAR', size: 'CHILD', qty: 12 }],
+    claimedBy: 'V-TENZIN', claimedByName: 'Tenzin Dorjee',
   },
 ];
 

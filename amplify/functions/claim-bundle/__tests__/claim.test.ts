@@ -61,6 +61,43 @@ describe('the happy path', () => {
   });
 });
 
+/**
+ * W7 — a claim makes the bundle yours; it does not put a van on the road.
+ * These three assertions are the contract startRun depends on: if a claim ever
+ * writes IN_PROGRESS again, §5 access pattern 7 silently goes back to meaning
+ * "someone tapped Claim" and the hub can no longer tell a collected bundle from
+ * a spoken-for one.
+ */
+describe('the run begins CLAIMED, not on the road (§5 access pattern 7)', () => {
+  it('writes the run into the CLAIMED partition, with no start time', async () => {
+    const res = await core.claimBundle(input());
+    expect(res.ok).toBe(true);
+    const runId = (res as { data: { runId: string } }).data.runId;
+
+    const run = store.get(...keyPair(key.run('V-RACER-01', 'CLAIMED', runId)));
+    expect(run, 'the run must land in RUN#CLAIMED#').toBeDefined();
+    expect(run?.status).toBe('CLAIMED');
+    // A run that has not started has no start time. Stamping one at claim time
+    // is the fiction startRun exists to remove.
+    expect(run?.startedAt).toBeUndefined();
+    expect(typeof run?.claimedAt).toBe('string');
+  });
+
+  it('does NOT write an IN_PROGRESS run — startRun is the only thing that may', async () => {
+    const res = await core.claimBundle(input());
+    const runId = (res as { data: { runId: string } }).data.runId;
+    expect(store.get(...keyPair(key.run('V-RACER-01', 'IN_PROGRESS', runId)))).toBeUndefined();
+  });
+
+  it('still carries the plan and the version the volunteer agreed to', async () => {
+    const res = await core.claimBundle(input());
+    const runId = (res as { data: { runId: string } }).data.runId;
+    const run = store.get(...keyPair(key.run('V-RACER-01', 'CLAIMED', runId)));
+    expect(run?.requestVersionSeen).toBe(0);
+    expect((run?.snapshotItems as unknown[]).length).toBeGreaterThan(0);
+  });
+});
+
 describe('a bundle of more than one SKU (§5 invariant, per SKU)', () => {
   const MULTI = 'B-MULTI-1';
   const MULTI_REQ = 'REQ-MULTI-1';

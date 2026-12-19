@@ -75,9 +75,15 @@ Click **Claim** in A, then immediately in B.
 
 ## 0:55 – 1:25 · Hard part two: the need changes mid-route ★
 
-**On screen:** switch to the shelter tab, then back to the winning volunteer.
+**On screen:** the winning volunteer's **My run** tab, then the shelter tab.
 
-> "The volunteer is now driving. The shelter's need changes."
+First, put the volunteer on the road. The run opens as *claimed, not collected* — tap
+**I have collected it — start the run**.
+
+> "A claim makes the bundle yours. It does not put a van on the road — so the hub can
+> still see this bundle sitting on its floor until the volunteer says they have it."
+
+> "Now the volunteer is driving. The shelter's need changes."
 
 In the shelter console: **Change** on the live request → add 10 child blankets → save.
 
@@ -104,9 +110,9 @@ Then, briefly, back in the shelter console, try to cut the request below what is
 npm run golden
 ```
 
-Let the 26 green PASS lines scroll. Hold on the last two:
+Let the 35 green PASS lines scroll. Hold on the last two:
 
-> "Twenty-six assertions, against the real table — including the invariant that matters:
+> "Thirty-five assertions, against the real table — including the invariant that matters:
 > available plus allocated plus committed plus delivered always equals everything that
 > ever came in. Per SKU. If that ever drifts, the stock numbers are lying, and this is
 > what stops it."

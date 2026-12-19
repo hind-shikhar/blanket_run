@@ -327,16 +327,27 @@ function BundlesTab({
 
 // ─── Activity feed — the ledger, rendered (§3.4) ────────────────────────────
 
+// Both spellings of a claim are listed on purpose. claimBundle writes
+// BUNDLE_CLAIMED (§5's event vocabulary) while the seeded history carries the
+// shorter CLAIMED, so a map with only one of them rendered half the feed as an
+// anonymous grey dot. RUN_STARTED is the hub's cue that a bundle has actually
+// left the floor, which is the whole point of W7 from this side of the counter.
 const FEED_ICON: Record<string, string> = {
   INTAKE: 'input', INTAKE_RECYCLE: 'recycling',
-  BUNDLE_CREATED: 'inventory_2', CLAIMED: 'local_shipping',
+  BUNDLE_CREATED: 'inventory_2',
+  CLAIMED: 'local_shipping', BUNDLE_CLAIMED: 'local_shipping',
+  RUN_STARTED: 'directions_car',
   DELIVERED: 'check_circle', VARIANCE: 'warning',
+  REQUEST_AMENDED: 'edit_note',
 };
 
 const FEED_TONE: Record<string, string> = {
   INTAKE: 'text-sage-text', INTAKE_RECYCLE: 'text-on-surface-muted',
-  BUNDLE_CREATED: 'text-info-text', CLAIMED: 'text-primary',
+  BUNDLE_CREATED: 'text-info-text',
+  CLAIMED: 'text-primary', BUNDLE_CLAIMED: 'text-primary',
+  RUN_STARTED: 'text-primary',
   DELIVERED: 'text-sage-text', VARIANCE: 'text-reroute-text',
+  REQUEST_AMENDED: 'text-reroute-text',
 };
 
 function ActivityTab({ feed }: { feed: LedgerView[] }) {

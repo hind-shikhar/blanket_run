@@ -206,14 +206,20 @@ export function buildClaimTransaction(p: ClaimTxParams): TransactWriteCommandInp
       // ── [N+2] The run. runId is derived from the idempotency key, so a retry
       //        that slips past the gate collides here instead of creating a
       //        second run. Benign, and named as such.
+      //
+      //        It is born CLAIMED, not IN_PROGRESS. The tap is the claim (§2.3);
+      //        setting off is a separate fact that only the volunteer can report,
+      //        and startRun (W7) is what reports it. `startedAt` is therefore
+      //        deliberately absent here -- stamping it now would mean every van
+      //        looks as though it left the moment someone tapped a button.
       {
         Put: {
           TableName: p.tableName,
           Item: {
-            ...key.run(p.volunteerId, 'IN_PROGRESS', p.runId),
+            ...key.run(p.volunteerId, 'CLAIMED', p.runId),
             runId: p.runId,
             volunteerId: p.volunteerId,
-            status: 'IN_PROGRESS',
+            status: 'CLAIMED',
             hubId: p.hubId,
             shelterId: p.shelterId,
             bundleId: p.bundleId,
@@ -221,7 +227,7 @@ export function buildClaimTransaction(p: ClaimTxParams): TransactWriteCommandInp
             stops: p.stops,
             snapshotItems: lines,
             requestVersionSeen: p.expectedRequestVersion,
-            startedAt: p.now,
+            claimedAt: p.now,
           },
           ConditionExpression: 'attribute_not_exists(PK)',
         },

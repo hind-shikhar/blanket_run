@@ -37,6 +37,12 @@ Three consoles over one shared, live picture of the city.
   real pickup and drop addresses, the Amendment Card, and confirm-delivery with actual
   quantities.
 
+A run moves through three states, and the distinction earns its keep: a claim makes the
+bundle yours, **starting the run** says you have it in the vehicle, and a delivery says what
+you handed over. Keeping "claimed" apart from "collected" is what lets the hub tell a bundle
+that is spoken for from one that has actually left the floor — and it means a volunteer can
+never confirm a delivery of goods still sitting at the hub.
+
 ### How the two hard parts are actually solved
 
 **1. Two volunteers claim the same bundle.** One `TransactWriteItems` — the bundle, the
@@ -97,7 +103,7 @@ Everything runs on AWS, inside the always-free allowance.
 | Service | What it does here |
 | --- | --- |
 | **AWS Amplify (Gen 2)** | The whole backend definition — `defineAuth`, `defineData`, `defineFunction` — plus CDK for the table. One shared sandbox in `ap-south-1`. |
-| **AWS Lambda** | Six functions. Every mutation that moves stock is a Lambda, because the invariant has to be enforced server-side: `claimBundle`, `createDonationIntake`, `createBundle`, `createRequest`, `amendRequest`, `confirmDelivery`. |
+| **AWS Lambda** | Seven functions. Every mutation that changes state is a Lambda, because the invariant has to be enforced server-side: `claimBundle`, `createDonationIntake`, `createBundle`, `createRequest`, `amendRequest`, `startRun`, `confirmDelivery`. |
 | **Amazon DynamoDB** | **One** table, **one** GSI. The contention core is `TransactWriteItems` with per-item condition expressions — this is the part that answers the brief's hard requirement. |
 | **AWS AppSync** | GraphQL API. Reads are JS resolvers straight onto DynamoDB (no Lambda hop); mutations are the Lambdas above; two subscriptions push a claim to every open board. |
 | **Amazon Cognito** | Email sign-in with a `custom:role` attribute that routes one entry screen into the right console. Guest identities are disabled. |
@@ -128,28 +134,41 @@ No AWS account needed for the first two:
 npm install
 npm run race        # 10 volunteers claim one bundle against an in-memory store that
                     # evaluates the REAL condition-expression strings. Exactly one wins.
-npm test            # 41 tests: contention core, amendment diff, and the seed data
+npm test            # 44 tests: contention core, amendment diff, and the seed data
 ```
 
-Against the deployed backend:
+Against the deployed backend. **Each suite mutates the shared table, so reseed between
+them** — `reset` clears it, `seed` rebuilds the world each suite asserts against:
 
 ```bash
-npm run seed
-npm run golden                  # 26 assertions, intake → … → deliver, incl. the invariant
+npm run reset && npm run seed
+npm run golden                  # 35 assertions, intake → … → deliver, incl. the invariant
+
+npm run reset && npm run seed
 npm run race -- --mode=lambda   # the same race through real DynamoDB isolation
-npm run edge                    # 39 boundary conditions, each asserting a TYPED code
+
+npm run reset && npm run seed
+npm run edge                    # 47 boundary conditions, each asserting a TYPED code
+
+npm run reset && npm run seed
 npm run live                    # both live subscriptions, in two real browsers
+
+npm run reset && npm run seed
 npm run e2e                     # drives Chrome: every screen at phone + desktop width,
                                 # then two signed-in volunteers race for one bundle
 ```
+
+`npm run live` and `npm run e2e` drive a browser, so `npm run dev` needs to be running in
+another terminal first.
 
 `npm run e2e` is the one we are proudest of as a check: it screenshots all four roles,
 collects console errors and horizontal overflow, and fails the build if the losing
 volunteer is not told who won or is offered no alternatives.
 
-**Current state:** golden path 26/26 · 39/39 edge cases · race 1 winner / 9 typed losers
-both locally and through the deployed Lambda · browser check clean on both the dev server
-and the production bundle · 41 unit tests · both typechecks clean.
+**Current state:** golden path 35/35 · 47/47 edge cases · race 1 winner / 9 typed losers
+both locally and through the deployed Lambda · both live subscriptions verified in real
+browsers · browser check clean on both the dev server and the production bundle · 44 unit
+tests · both typechecks clean.
 
 ## Honest limitations
 
@@ -164,6 +183,10 @@ Named rather than hidden, because a reviewer will find them:
   and nothing returns it. The redirect engine that would fix this is designed, not built.
 - **No holds.** v1 claims directly from `AVAILABLE`; the tap is the claim. A 10-minute hold
   with a TTL sweeper is designed and deliberately cut.
+- **A claimed run cannot be given up.** `CANCELLED` is a declared run status and nothing
+  writes it: a volunteer who claims a bundle and then cannot drive has no way to release it,
+  and the goods stay in `committed` until someone edits the table. This is the gap we would
+  close first.
 - **Ledger replay / reconciliation is not built.** Events are written and shown as an
   activity feed; the replay-and-compare maths is deferred.
 - **Distance is straight-line (haversine)**, not routed. For six shelters in one city that
@@ -188,6 +211,7 @@ amplify/functions/claim-bundle/transaction.ts   the transaction — this is the 
 amplify/functions/claim-bundle/core.ts          typed errors + ranked alternatives
 amplify/functions/claim-bundle/idempotency.ts   the three-state gate
 amplify/functions/amend-request/handler.ts      the second hard part
+amplify/functions/start-run/handler.ts          CLAIMED -> IN_PROGRESS, the custody move
 amplify/backend.ts                              single table, PROVISIONED 25/25
 scripts/race.ts                                 the contention harness
 scripts/golden-path.ts                          the end-to-end proof, incl. the invariant

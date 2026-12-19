@@ -506,6 +506,13 @@
               "isRequired": false,
               "attributes": []
             },
+            "claimedAt": {
+              "name": "claimedAt",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false,
+              "attributes": []
+            },
             "startedAt": {
               "name": "startedAt",
               "isArray": false,
@@ -1174,6 +1181,34 @@
               "isRequired": false
             }
           }
+        },
+        "startRun": {
+          "name": "startRun",
+          "isArray": false,
+          "type": {
+            "nonModel": "MutationResult"
+          },
+          "isRequired": false,
+          "arguments": {
+            "runId": {
+              "name": "runId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            },
+            "volunteerId": {
+              "name": "volunteerId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            },
+            "actor": {
+              "name": "actor",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false
+            }
+          }
         }
       },
       "subscriptions": {
@@ -1222,6 +1257,7 @@
     "createRequestFunctionName": "amplify-blanketrun-Shikha-createrequestlambdaD56C6-aytsWvIf8iF6",
     "amendRequestFunctionName": "amplify-blanketrun-Shikha-amendrequestlambda51EE18-lIkU6Gr6KqA6",
     "confirmDeliveryFunctionName": "amplify-blanketrun-Shikha-confirmdeliverylambdaB7E-vfNcxjw3yYth",
+    "startRunFunctionName": "amplify-blanketrun-ShikharY-startrunlambdaF00EB2D5-kg65JYB2WHdu",
     "region": "ap-south-1"
   }
 }
