@@ -768,7 +768,7 @@ never against Kinjal's or Parth's code.
    shell. Five components and a layout, nothing more; three people build on it.
 2. Volunteer board: available bundles + `onBundleChanged`.
 3. Claim action + lost-claim recovery UI (`ALREADY_CLAIMED` → ranked alternatives).
-4. Claimed-pickups / run view.
+4. Claimed-pickups / run view 
 5. **Amendment Card** + accept/decline.
 6. **Fixture slice:** volunteers and runs in every status.
    Then: confirm-delivery screen (quantities only) + `startRun`.

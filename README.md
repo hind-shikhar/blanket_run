@@ -44,8 +44,15 @@ backend are:
 npm run seed                     # fixtures, and forget every claim made against them
 npm run golden                   # intake → bundle → request → claim → amend → deliver
 npm run race -- --mode=lambda    # the same race through real DynamoDB isolation
+npm run edge                     # 39 boundary conditions, each asserting a TYPED code
 npm run e2e                      # both consoles in a real browser + a two-browser race
 ```
+
+`npm run edge` is the one that earns its keep: 39 boundary cases — a mistyped hub id, a
+quantity the bundle does not hold, an amendment that would strip goods already in a van,
+the same delivery confirmed twice — each asserting a *specific* one of the seven error
+codes rather than merely "it failed", because every recovery screen keys off that code.
+It runs in its own city partition, so it cannot appear on the demo board.
 
 `npm run golden` is the one to run first: 26 assertions over the whole chain, including
 the §5 invariant and both graded requirements. `npm run e2e` drives Chrome, screenshots

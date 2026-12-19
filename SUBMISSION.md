@@ -137,6 +137,7 @@ Against the deployed backend:
 npm run seed
 npm run golden                  # 26 assertions, intake → … → deliver, incl. the invariant
 npm run race -- --mode=lambda   # the same race through real DynamoDB isolation
+npm run edge                    # 39 boundary conditions, each asserting a TYPED code
 npm run e2e                     # drives Chrome: every screen at phone + desktop width,
                                 # then two signed-in volunteers race for one bundle
 ```
@@ -145,9 +146,9 @@ npm run e2e                     # drives Chrome: every screen at phone + desktop
 collects console errors and horizontal overflow, and fails the build if the losing
 volunteer is not told who won or is offered no alternatives.
 
-**Current state:** golden path 26/26 · race 1 winner / 9 typed losers both locally and
-through the deployed Lambda · browser check clean on both the dev server and the
-production bundle · 27 unit tests · both typechecks clean.
+**Current state:** golden path 26/26 · 39/39 edge cases · race 1 winner / 9 typed losers
+both locally and through the deployed Lambda · browser check clean on both the dev server
+and the production bundle · 27 unit tests · both typechecks clean.
 
 ## Honest limitations
 

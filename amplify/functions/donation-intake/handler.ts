@@ -19,8 +19,8 @@
  * silently corrupt the §5 invariant, which counts dispatchable stock only.
  */
 
-import { TransactWriteCommand } from '@aws-sdk/lib-dynamodb';
-import { key, sku as makeSku } from '@blanket-run/domain';
+import { TransactWriteCommand, GetCommand } from '@aws-sdk/lib-dynamodb';
+import { key, sku as makeSku, type Hub } from '@blanket-run/domain';
 import type { Schema } from '../../data/resource.js';
 import {
   ddb,
@@ -42,6 +42,23 @@ export const handler: Schema['createDonationIntake']['functionHandler'] = async 
   if (!isCondition(condition)) return fail('VALIDATION', `Unknown condition: ${condition}`);
   if (!Number.isInteger(qty) || qty <= 0) {
     return fail('VALIDATION', 'qty must be a positive integer');
+  }
+
+  /**
+   * The hub has to exist.
+   *
+   * Without this the STOCK# row is simply upserted under whatever hubId was
+   * typed, and a mistyped one creates a shelf at a hub nobody can see: the hub
+   * list is built from the ORG# partition of GSI1, so the goods appear on no
+   * console, and createBundle — which DOES check — then refuses to bundle them
+   * for ever. A donation is silently swallowed by a typo, which is exactly the
+   * stale-spreadsheet failure this system exists to remove. Found by
+   * scripts/edge-cases.ts, not by the golden path, which only ever uses hubs
+   * that exist.
+   */
+  const hubRes = await ddb.send(new GetCommand({ TableName: TABLE, Key: key.hub(hubId) }));
+  if (!(hubRes.Item as Hub | undefined)) {
+    return fail('NOT_FOUND', `No such hub: ${hubId}`, { hubId });
   }
 
   const at = nowIso();
