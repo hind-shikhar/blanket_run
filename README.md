@@ -6,6 +6,10 @@ shelters post what they need, volunteers drive between them.
 Built for the AWS Winter Hack on **Amplify Gen 2 + Lambda + DynamoDB**, inside the
 always-free tier. The full design is in [`MASTER_PLAN.md`](MASTER_PLAN.md).
 
+**Live:** <https://main.d2c6lmokmarfkc.amplifyapp.com> — test accounts are listed in
+[`SUBMISSION.md`](SUBMISSION.md#running-it); driving it by hand is
+[`docs/RUNBOOK.md`](docs/RUNBOOK.md).
+
 ## The hard part
 
 The problem statement's real requirement is not CRUD — it is **correctness under
@@ -88,6 +92,11 @@ no SMS, no maps API. See §16.
 
 One shared sandbox in `ap-south-1`, deployed by Shikhar only. Everyone else clones and uses
 the `amplify_outputs.json` he commits — a second sandbox splits the capacity allowance.
+
+The frontend is served from Amplify Hosting at <https://main.d2c6lmokmarfkc.amplifyapp.com>,
+as a manually uploaded static bundle pointed at that same sandbox. It is a snapshot, not a
+pipeline: there is no git connection, so a code change reaches it only after another
+`npm run build` and upload.
 
 ```bash
 nvm use 20            # Node 20 LTS. Amplify Gen 2 + CDK lag new Node majors.

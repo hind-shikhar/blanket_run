@@ -2,6 +2,7 @@
 
 **Problem statement:** Blanket Run · **Team:** Shikhar, Kinjal, Parth, Aaryaa
 **Repository:** this one · **Demo video:** _add the YouTube link here before submitting_
+**Live site:** <https://main.d2c6lmokmarfkc.amplifyapp.com> — sign in with any test account below
 
 ---
 
@@ -169,6 +170,41 @@ volunteer is not told who won or is offered no alternatives.
 both locally and through the deployed Lambda · both live subscriptions verified in real
 browsers · browser check clean on both the dev server and the production bundle · 44 unit
 tests · both typechecks clean.
+
+## Running it
+
+The site is deployed and open:
+
+**<https://main.d2c6lmokmarfkc.amplifyapp.com>**
+
+Sign in with any of the four test accounts; they are already provisioned and need no
+email confirmation.
+
+| Email | Lands in |
+| --- | --- |
+| `e2e-hub@blanketrun.test` | Hub console |
+| `e2e-shelter@blanketrun.test` | Shelter console |
+| `e2e-volunteer@blanketrun.test` | Volunteer app |
+| `e2e-volunteer2@blanketrun.test` | Volunteer app, second identity for the race |
+
+**Password for all four:** `E2e-Blanket!462245`
+
+To try the two-volunteer race, open the last two accounts on two devices, or in a normal
+and an incognito window, and claim the same bundle.
+
+These are disposable test identities on a sandbox Cognito pool, created with
+`npm run e2e:users` and removed with `npm run e2e:teardown`. They exist for reviewing this
+submission and hold nothing of value.
+
+The deployment is a static bundle on Amplify Hosting pointed at the **same** backend
+everything else uses — one Cognito pool, one AppSync API, one DynamoDB table. There is no
+second environment. `docs/RUNBOOK.md` covers driving it by hand, screen by screen.
+
+This is a deliberate late departure from §16 of the plan, which budgeted for no hosting at
+all on the grounds that its allowance is a 12-month one rather than always-free. We judged a
+clickable URL worth more to a reviewer than that line of the budget. Nothing else about the
+free-tier posture changed: the table is still provisioned at 25/25 and the $1 budget alarm
+is still in place.
 
 ## Honest limitations
 
