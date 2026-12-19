@@ -7,6 +7,19 @@
     <meta name="description" content="Blanket Run — fast winter relief, delivered." />
     <title>Blanket Run</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+
+    <!--
+      §11 — installable PWA, not a native app. The manifest gives Android the
+      name, icon and standalone display; the apple-* tags are the same thing
+      for iOS, which ignores the manifest's display mode. A volunteer adds this
+      to the home screen and it opens without browser chrome.
+    -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Blanket Run" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
