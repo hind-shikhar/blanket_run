@@ -20,6 +20,7 @@
     "reset": "tsx scripts/reset.ts",
     "golden": "tsx scripts/golden-path.ts",
     "edge": "tsx scripts/edge-cases.ts",
+    "live": "node scripts/e2e/live-updates.mjs",
     "e2e": "node scripts/e2e/check.mjs",
     "e2e:users": "node scripts/e2e-users.mjs",
     "e2e:teardown": "node scripts/e2e-users.mjs --teardown"

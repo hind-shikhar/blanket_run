@@ -195,7 +195,7 @@ function DeliveryForm({
   );
 }
 
-export function RunViewScreen({ session }: { session: Session }) {
+export function RunViewScreen({ session, active = true }: { session: Session; active?: boolean }) {
   const [runs, setRuns] = useState<Run[]>([]);
   const [requests, setRequests] = useState<Record<string, RequestView>>({});
   const [loading, setLoading] = useState(true);
@@ -216,6 +216,20 @@ export function RunViewScreen({ session }: { session: Session }) {
   }, [session.userId]);
 
   useEffect(() => { void refresh(); }, [refresh]);
+
+  /**
+   * Read again whenever this screen becomes the visible one.
+   *
+   * App.tsx keeps both volunteer tabs mounted so the board's onBundleChanged
+   * subscription survives a tab switch. The cost is that the load above runs
+   * at sign-in, when the volunteer has claimed nothing — and a one-shot effect
+   * never runs again. The volunteer then claims a bundle, reads "it is on your
+   * run sheet", taps "My run", and is told they have no run at all; only a
+   * reload fixed it. It also meant `runs` stayed empty, so the
+   * onRequestAmended subscription below was never established and a mid-route
+   * amendment could not reach them either — §3.3's whole point.
+   */
+  useEffect(() => { if (active) void refresh(); }, [active, refresh]);
 
   // §3.3 — the amendment must reach the volunteer who is already driving.
   useEffect(() => {

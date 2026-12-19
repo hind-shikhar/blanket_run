@@ -138,6 +138,7 @@ npm run seed
 npm run golden                  # 26 assertions, intake → … → deliver, incl. the invariant
 npm run race -- --mode=lambda   # the same race through real DynamoDB isolation
 npm run edge                    # 39 boundary conditions, each asserting a TYPED code
+npm run live                    # both live subscriptions, in two real browsers
 npm run e2e                     # drives Chrome: every screen at phone + desktop width,
                                 # then two signed-in volunteers race for one bundle
 ```

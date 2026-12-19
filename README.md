@@ -45,6 +45,7 @@ npm run seed                     # fixtures, and forget every claim made against
 npm run golden                   # intake → bundle → request → claim → amend → deliver
 npm run race -- --mode=lambda    # the same race through real DynamoDB isolation
 npm run edge                     # 39 boundary conditions, each asserting a TYPED code
+npm run live                     # both live subscriptions, in two real browsers
 npm run e2e                      # both consoles in a real browser + a two-browser race
 ```
 

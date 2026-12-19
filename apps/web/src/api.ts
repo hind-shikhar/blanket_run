@@ -311,6 +311,16 @@ export const confirmDelivery = (v: {
  * `onStatus` reports whether the socket is up, which is what the live/polling
  * badge should have been reading all along -- it was only ever set when a
  * message arrived, so a healthy idle socket still read as "polling".
+ *
+ * The `city` argument is deliberately NOT sent, for the same reason the
+ * amendment subscription drops `requestId`: AppSync matches a subscription's
+ * arguments against the fields the mutation RETURNS, and ClaimBundleResult has
+ * no `city`. Sending it matched nothing, so this subscription never fired at
+ * all — a bundle claimed by one volunteer stayed on every other board until
+ * they reloaded, which is precisely what §W5.4 forbids. It went unnoticed
+ * because the badge above turns green when nothing has errored, so a dead
+ * socket still read as "live". Proven by scripts/e2e/live-updates.mjs: before
+ * this, a watching volunteer's board still listed a claimed bundle after 15s.
  */
 export function onClaimHappened(
   city: string,
@@ -320,8 +330,7 @@ export function onClaimHappened(
   if (!client) return () => {};
   let closed = false;
   const sub = (client.graphql({
-    query: `subscription($city:String!){onBundleChanged(city:$city){ok data { bundleId } }}`,
-    variables: { city },
+    query: `subscription{onBundleChanged{ok data { bundleId } }}`,
   }) as { subscribe: (o: { next: (v: unknown) => void; error: (e: unknown) => void }) => { unsubscribe: () => void } }).subscribe({
     next: (v) => {
       onStatus?.(true);
@@ -343,12 +352,24 @@ export function onClaimHappened(
 /**
  * Same shape of problem: the payload is MutationResult, not a ShelterRequest.
  * The event says WHICH request was amended; the caller refetches it.
+ *
+ * The `requestId` argument is deliberately NOT sent.
+ *
+ * AppSync matches a subscription's arguments against the fields the mutation
+ * actually returns, and amendRequest returns `{ ok, data, error }` — the
+ * requestId lives inside `data`, which is an AWSJSON string AppSync cannot see
+ * into. Passing the argument therefore matched nothing and the subscription
+ * never fired at all: a shelter could amend mid-route and the volunteer's
+ * Amendment Card never appeared, which is the whole of §3.3. Verified by
+ * scripts/e2e/amendment.mjs by a controlled A/B against the deployed API: with
+ * the argument the card never arrives, without it the card arrives live. Every amendment now wakes every subscribed volunteer and each
+ * re-reads only their own runs — the same trade onBundleChanged already makes,
+ * and at one city's scale it costs a refetch nobody notices.
  */
 export function onRequestAmended(requestId: string, cb: (amendedRequestId: string) => void): () => void {
   if (!client) return () => {};
   const sub = (client.graphql({
-    query: `subscription($requestId:String!){onRequestAmended(requestId:$requestId){ok data}}`,
-    variables: { requestId },
+    query: `subscription{onRequestAmended{ok data}}`,
   }) as { subscribe: (o: { next: (v: unknown) => void; error: (e: unknown) => void }) => { unsubscribe: () => void } }).subscribe({
     next: (v) => {
       const d = j<{ requestId?: string } | null>(

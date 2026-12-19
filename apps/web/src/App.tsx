@@ -177,12 +177,16 @@ function VolunteerTabs({ session }: { session: Session }) {
       />
 
       {/* Both stay mounted: unmounting the board would tear down
-          onBundleChanged and the volunteer would miss a bundle appearing. */}
+          onBundleChanged and the volunteer would miss a bundle appearing.
+          But staying mounted means RunViewScreen's load runs at sign-in,
+          BEFORE any claim — so it is told when it becomes visible and reads
+          its runs again. Without that, a volunteer claims a bundle, taps
+          "My run", and is told they have none. */}
       <div className={tab === 'board' ? '' : 'hidden'}>
         <VolunteerBoard session={session} />
       </div>
       <div className={tab === 'run' ? '' : 'hidden'}>
-        <RunViewScreen session={session} />
+        <RunViewScreen session={session} active={tab === 'run'} />
       </div>
     </div>
   );
