@@ -32,7 +32,7 @@ contention**:
 ```bash
 npm install
 npm run race     # 10 volunteers claim one bundle. Exactly one wins. No AWS needed.
-npm test         # 27 tests over the contention core and the amendment diff
+npm test         # 41 tests: contention core, amendment diff, and the seed data
 npm run dev      # http://localhost:5173
 ```
 
