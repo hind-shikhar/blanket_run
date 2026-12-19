@@ -234,10 +234,12 @@ export function VolunteerBoard({ session }: { session: Session }) {
           onTakeInstead={(alt) => {
             const need = needs.find((n) => n.requestId === (lost.error.context?.['requestId'] as string)) ?? needs[0];
             if (!need) return;
+            // Whole bundle here too — the server derives the quantity from the
+            // bundle and rejects a mismatch as STALE_VERSION.
             void doClaim(
               { bundleId: alt.bundleId, hubId: alt.hubId, version: alt.version ?? 0 },
               need,
-              Math.min(alt.totalQty, need.requestedQty - need.committedQty - need.deliveredQty),
+              alt.totalQty,
             );
           }}
         />
@@ -254,7 +256,14 @@ export function VolunteerBoard({ session }: { session: Session }) {
           {bundles.map((b) => {
             const need = needFor(b);
             const headroom = need ? need.requestedQty - need.committedQty - need.deliveredQty : 0;
-            const qty = Math.min(b.totalQty, headroom);
+            // A bundle is claimed WHOLE: `splitBundle` is [v2], so the server
+            // commits the bundle's own total and refuses anything else. Asking
+            // for `min(totalQty, headroom)` used to send a smaller number that
+            // the server could not honour, so offer the claim only when the
+            // shelter still has room for the whole bundle, and say so when it
+            // does not instead of letting the tap fail.
+            const qty = b.totalQty;
+            const fits = !!need && headroom >= qty;
             return (
               <Card as="li" key={b.bundleId} className="p-gutter-lg">
                 <div className="flex items-start justify-between gap-gutter-md">
@@ -267,10 +276,16 @@ export function VolunteerBoard({ session }: { session: Session }) {
                     <p className="mt-gutter-xs font-body text-body-sm text-on-surface-muted">
                       {b.hubId} · listed {ago(b.updatedAt)}
                     </p>
-                    {need ? (
+                    {need && fits ? (
                       <p className="mt-gutter-sm font-body text-body-sm text-on-surface-muted">
                         Matches <span className="font-medium text-on-surface">{need.shelterId}</span>
                         {need.priority === 'CRITICAL' ? ' · critical' : ''} · needs {headroom} more
+                      </p>
+                    ) : need ? (
+                      <p className="mt-gutter-sm font-body text-body-sm text-on-surface-muted">
+                        <span className="font-medium text-on-surface">{need.shelterId}</span> needs only{' '}
+                        {headroom} more, and this bundle is {qty}. Bundles travel whole — splitting
+                        one is not in this version.
                       </p>
                     ) : (
                       <p className="mt-gutter-sm font-body text-body-sm text-on-surface-muted">No open need matches this bundle yet.</p>
@@ -278,7 +293,7 @@ export function VolunteerBoard({ session }: { session: Session }) {
                   </div>
                   <Button
                     loading={busyId === b.bundleId}
-                    disabled={!need || qty <= 0}
+                    disabled={!fits}
                     onClick={() => need && void doClaim(b, need, qty)}
                   >
                     Claim

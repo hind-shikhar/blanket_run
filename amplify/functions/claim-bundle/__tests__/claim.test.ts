@@ -5,7 +5,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { MiniDdb } from '../../../../scripts/lib/mini-ddb.js';
 import { makeClaimCore } from '../core.js';
-import { CANCELLATION_MAP, mapCancellation, isThrottle } from '../transaction.js';
+import { CANCELLATION_MAP, cancellationMapFor, mapCancellation, isThrottle } from '../transaction.js';
 import {
   contentionItems,
   CONTENTION_HUB,
@@ -58,6 +58,127 @@ describe('the happy path', () => {
     expect(s?.committed).toBe(40);
     // §5 invariant: every quantity lives in exactly one counter.
     expect(s!.available + s!.allocated + s!.committed).toBe(260);
+  });
+});
+
+describe('a bundle of more than one SKU (§5 invariant, per SKU)', () => {
+  const MULTI = 'B-MULTI-1';
+  const MULTI_REQ = 'REQ-MULTI-1';
+  const BLANKETS = 12;
+  const JACKETS = 8;
+
+  /**
+   * The regression this guards: the claim used to emit ONE stock Update, for
+   * `items[0]`, carrying the WHOLE bundle's quantity. A two-SKU bundle then
+   * debited the first SKU for units belonging to another bundle, never touched
+   * the second, and left confirmDelivery's `committed >= qty` check unsatisfied
+   * for ever — the run could not be completed and the hub's numbers were wrong
+   * in two places at once. Reproduced against the deployed table before the
+   * fix; this is the cheap version of that proof.
+   */
+  beforeEach(() => {
+    const h = CONTENTION_HUB.hubId;
+    const sh = CONTENTION_SHELTER.shelterId;
+    store.seed([
+      {
+        ...key.bundle(h, MULTI),
+        GSI1PK: 'STATUS#AVAILABLE#DELHI_NCR',
+        GSI1SK: 'BLANKET#2026-12-18T09:00:00.000Z',
+        bundleId: MULTI,
+        hubId: h,
+        city: 'DELHI_NCR',
+        items: [
+          { category: 'BLANKET', size: 'ADULT', qty: BLANKETS },
+          { category: 'JACKET', size: 'ADULT', qty: JACKETS },
+        ],
+        totalQty: BLANKETS + JACKETS,
+        status: 'AVAILABLE',
+        version: 0,
+      },
+      {
+        ...key.request(sh, MULTI_REQ),
+        requestId: MULTI_REQ,
+        shelterId: sh,
+        city: 'DELHI_NCR',
+        items: [
+          { category: 'BLANKET', size: 'ADULT', qty: BLANKETS },
+          { category: 'JACKET', size: 'ADULT', qty: JACKETS },
+        ],
+        requestedQty: BLANKETS + JACKETS,
+        committedQty: 0,
+        deliveredQty: 0,
+        priority: 'HIGH',
+        status: 'OPEN',
+        version: 0,
+      },
+    ]);
+    // Both SKUs must already be allocated, which is what createBundle does.
+    const bk = key.hubStock(CONTENTION_HUB.hubId, 'BLANKET', 'ADULT');
+    const jk = key.hubStock(CONTENTION_HUB.hubId, 'JACKET', 'ADULT');
+    store.seed([
+      { ...store.get(bk.PK, bk.SK)!, available: 200 - BLANKETS, allocated: 60 + BLANKETS },
+      { ...store.get(jk.PK, jk.SK)!, available: 18 - JACKETS, allocated: JACKETS },
+    ]);
+  });
+
+  const multiInput = (over: Partial<ClaimBundleInput> = {}): ClaimBundleInput =>
+    input({ bundleId: MULTI, requestId: MULTI_REQ, qty: BLANKETS + JACKETS, ...over });
+
+  it('moves EVERY line from allocated to committed, not just the first', async () => {
+    const res = await core.claimBundle(multiInput());
+    expect(res.ok).toBe(true);
+
+    const b = store.get(...keyPair(key.hubStock(CONTENTION_HUB.hubId, 'BLANKET', 'ADULT')));
+    const j = store.get(...keyPair(key.hubStock(CONTENTION_HUB.hubId, 'JACKET', 'ADULT')));
+
+    // The first SKU is debited its OWN quantity, never the bundle's total.
+    expect(b?.allocated).toBe(60);
+    expect(b?.committed).toBe(BLANKETS);
+    // The second SKU is not left behind.
+    expect(j?.allocated).toBe(0);
+    expect(j?.committed).toBe(JACKETS);
+
+    // §5, per SKU: nothing was created and nothing was lost.
+    expect(b!.available + b!.allocated + b!.committed).toBe(260);
+    expect(j!.available + j!.allocated + j!.committed).toBe(18);
+  });
+
+  it('a short line on the SECOND SKU still fails as INSUFFICIENT_STOCK', async () => {
+    const jk = key.hubStock(CONTENTION_HUB.hubId, 'JACKET', 'ADULT');
+    store.seed([{ ...store.get(jk.PK, jk.SK)!, allocated: JACKETS - 1 }]);
+
+    const res = await core.claimBundle(multiInput());
+    expect(res.ok).toBe(false);
+    // Index 3 is the second stock item; without a line-count-aware map it
+    // would have been read as RUN_ALREADY_EXISTS.
+    expect(res.error?.code).toBe('INSUFFICIENT_STOCK');
+    expect((res.error!.context as { sku?: string }).sku).toBe('JACKET#ADULT');
+
+    // Nothing partially applied: the first SKU is untouched.
+    const b = store.get(...keyPair(key.hubStock(CONTENTION_HUB.hubId, 'BLANKET', 'ADULT')));
+    expect(b?.committed).toBe(0);
+  });
+
+  it('the index map grows with the bundle, so the run collision keeps its code', () => {
+    expect(cancellationMapFor(2)).toEqual([
+      'ALREADY_CLAIMED',
+      'REQUEST_CHANGED',
+      'INSUFFICIENT_STOCK',
+      'INSUFFICIENT_STOCK',
+      'RUN_ALREADY_EXISTS',
+      'STALE_VERSION',
+    ]);
+    expect(mapCancellation(
+      [{ Code: 'None' }, { Code: 'None' }, { Code: 'None' }, { Code: 'None' }, { Code: 'ConditionalCheckFailed' }],
+      2,
+    ).code).toBe('RUN_ALREADY_EXISTS');
+  });
+
+  it('a claim for a quantity the bundle does not hold is refused, not guessed at', async () => {
+    const res = await core.claimBundle(multiInput({ qty: BLANKETS }));
+    expect(res.ok).toBe(false);
+    expect(res.error?.code).toBe('STALE_VERSION');
+    expect((res.error!.context as { actualQty?: number }).actualQty).toBe(BLANKETS + JACKETS);
   });
 });
 

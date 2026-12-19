@@ -9,14 +9,23 @@
  * Mechanism: DynamoDB TransactWriteItems with a per-item ConditionExpression.
  * No lock table, no lease renewal, no stuck locks when a phone dies in a tunnel.
  *
- *   [0] bundle   AVAILABLE + expected version   -> ALREADY_CLAIMED
- *   [1] request  expected version + headroom    -> REQUEST_CHANGED
- *   [2] stock    allocated >= qty               -> INSUFFICIENT_STOCK
- *   [3] run      attribute_not_exists(PK)       -> RUN_ALREADY_EXISTS
- *   [4] ledger   unconditional                  -> (cannot fail a condition)
+ *   [0]        bundle   AVAILABLE + expected version  -> ALREADY_CLAIMED
+ *   [1]        request  expected version + headroom   -> REQUEST_CHANGED
+ *   [2 .. N+1] stock    allocated >= that line's qty  -> INSUFFICIENT_STOCK
+ *   [N+2]      run      attribute_not_exists(PK)      -> RUN_ALREADY_EXISTS
+ *   [N+3]      ledger   unconditional                 -> (cannot fail a condition)
  *
  * The index of the cancelled item IS the error code. That mapping is the
  * submission (§0, "what must NOT be cut").
+ *
+ * N is the number of DISTINCT SKUs in the bundle, not 1. An earlier version
+ * moved stock for `items[0]` only, using the whole bundle's qty: a two-SKU
+ * bundle then debited the first SKU for units that belonged to someone else's
+ * bundle, left the second SKU stranded in `allocated` for ever, and made
+ * confirmDelivery fail its `committed >= qty` check so the run could never be
+ * completed. Verified against the deployed table before the fix, and again
+ * after. One Update per line is what makes §5's invariant actually hold:
+ *   available + allocated + committed + Σ(DELIVERED) == Σ(INTAKE), per SKU.
  */
 
 import type { TransactWriteCommandInput } from '@aws-sdk/lib-dynamodb';
@@ -61,24 +70,74 @@ export interface ClaimTxParams {
   tableName: string;
 }
 
-/** The five items of §3.1, in the order their indices are mapped below. */
-export const CANCELLATION_MAP: readonly ErrorCode[] = [
-  'ALREADY_CLAIMED',
-  'REQUEST_CHANGED',
-  'INSUFFICIENT_STOCK',
-  'RUN_ALREADY_EXISTS',
-  'STALE_VERSION', // [4] is the unconditional ledger Put; it can only fail on throughput.
-];
+/**
+ * The items of §3.1, in the order their indices are mapped below, for a bundle
+ * of `stockLines` distinct SKUs. The shape is fixed; only the stock band grows.
+ */
+export function cancellationMapFor(stockLines: number): readonly ErrorCode[] {
+  return [
+    'ALREADY_CLAIMED',
+    'REQUEST_CHANGED',
+    ...(Array(Math.max(1, stockLines)).fill('INSUFFICIENT_STOCK') as ErrorCode[]),
+    'RUN_ALREADY_EXISTS',
+    // The last item is the unconditional ledger Put; it can only fail on throughput.
+    'STALE_VERSION',
+  ];
+}
+
+/** The single-SKU case, which is every bundle in the fixtures and the demo. */
+export const CANCELLATION_MAP: readonly ErrorCode[] = cancellationMapFor(1);
+
+/**
+ * Merge line items by SKU. Two Updates on one item inside one
+ * TransactWriteItems is rejected outright by DynamoDB
+ * ("Transaction request cannot include multiple operations on one item"),
+ * which would turn a data-entry quirk into a claim that can never succeed.
+ * `parseLineItems` already does this on the way in; a bundle can also arrive
+ * from a fixture or a teammate's Lambda, so the claim does not assume it.
+ */
+export function mergeBySku(items: readonly LineItem[]): LineItem[] {
+  const merged = new Map<string, LineItem>();
+  for (const li of items) {
+    const k = `${li.category}#${li.size}`;
+    const prev = merged.get(k);
+    merged.set(k, prev ? { ...li, qty: prev.qty + li.qty } : { ...li });
+  }
+  return [...merged.values()];
+}
 
 export function buildClaimTransaction(p: ClaimTxParams): TransactWriteCommandInput {
-  const primary = p.items[0];
-  const stockSku = primary
-    ? makeSku(primary.category, primary.size)
-    : undefined;
+  const lines = mergeBySku(p.items);
+  const primary = lines[0];
 
-  if (!stockSku || !primary) {
+  if (!primary) {
     throw new Error('claimBundle: bundle has no line items');
   }
+  const stockSku = makeSku(primary.category, primary.size);
+
+  // One Update per SKU. Each carries its OWN quantity and its OWN condition,
+  // so a bundle of 20 blankets + 10 jackets debits 20 from blankets and 10
+  // from jackets — and if either line has moved under us, that line's index is
+  // what DynamoDB cancels on, which is what the error mapping reads.
+  const stockUpdates = lines.map((li) => ({
+    Update: {
+      TableName: p.tableName,
+      Key: key.hubStock(p.hubId, li.category, li.size),
+      // §2.1 — a delta, never an assignment.
+      UpdateExpression: 'ADD #allocated :negQty, #committed :qty, #version :one',
+      ConditionExpression: '#allocated >= :qty',
+      ExpressionAttributeNames: {
+        '#allocated': 'allocated',
+        '#committed': 'committed',
+        '#version': 'version',
+      },
+      ExpressionAttributeValues: {
+        ':negQty': -li.qty,
+        ':qty': li.qty,
+        ':one': 1,
+      },
+    },
+  }));
 
   return {
     TransactItems: [
@@ -140,27 +199,11 @@ export function buildClaimTransaction(p: ClaimTxParams): TransactWriteCommandInp
         },
       },
 
-      // ── [2] Stock. §5: allocated -> committed. Never SET, only ADD delta. ─
-      {
-        Update: {
-          TableName: p.tableName,
-          Key: key.hubStock(p.hubId, primary.category, primary.size),
-          UpdateExpression: 'ADD #allocated :negQty, #committed :qty, #version :one',
-          ConditionExpression: '#allocated >= :qty',
-          ExpressionAttributeNames: {
-            '#allocated': 'allocated',
-            '#committed': 'committed',
-            '#version': 'version',
-          },
-          ExpressionAttributeValues: {
-            ':negQty': -p.qty,
-            ':qty': p.qty,
-            ':one': 1,
-          },
-        },
-      },
+      // ── [2 .. N+1] Stock, one item per SKU. §5: allocated -> committed.
+      //        Never SET, only ADD delta.
+      ...stockUpdates,
 
-      // ── [3] The run. runId is derived from the idempotency key, so a retry
+      // ── [N+2] The run. runId is derived from the idempotency key, so a retry
       //        that slips past the gate collides here instead of creating a
       //        second run. Benign, and named as such.
       {
@@ -176,7 +219,7 @@ export function buildClaimTransaction(p: ClaimTxParams): TransactWriteCommandInp
             bundleId: p.bundleId,
             requestId: p.requestId,
             stops: p.stops,
-            snapshotItems: p.items,
+            snapshotItems: lines,
             requestVersionSeen: p.expectedRequestVersion,
             startedAt: p.now,
           },
@@ -184,7 +227,7 @@ export function buildClaimTransaction(p: ClaimTxParams): TransactWriteCommandInp
         },
       },
 
-      // ── [4] The ledger. Append-only, unconditional. §2.2: stock numbers are
+      // ── [N+3] The ledger. Append-only, unconditional. §2.2: stock numbers are
       //        a derived cache; this is the truth.
       {
         Put: {
@@ -196,6 +239,7 @@ export function buildClaimTransaction(p: ClaimTxParams): TransactWriteCommandInp
             hubId: p.hubId,
             sku: stockSku,
             delta: -p.qty,
+            lines: lines.map((li) => ({ sku: makeSku(li.category, li.size), qty: li.qty })),
             actor: p.volunteerId,
             runId: p.runId,
             bundleId: p.bundleId,
@@ -216,7 +260,15 @@ export function buildClaimTransaction(p: ClaimTxParams): TransactWriteCommandInp
  */
 export function mapCancellation(
   reasons: Array<{ Code?: string; Message?: string } | null | undefined> | undefined,
+  /**
+   * How many stock items the transaction carried — one per distinct SKU in the
+   * bundle. Without it the indices past the stock band shift and a bundle of
+   * two SKUs would report the run collision as INSUFFICIENT_STOCK. Defaults to
+   * the single-SKU shape so existing callers keep their meaning.
+   */
+  stockLines = 1,
 ): { index: number; code: ErrorCode } {
+  const map = cancellationMapFor(stockLines);
   if (!reasons) return { index: -1, code: 'STALE_VERSION' };
 
   // The FIRST item that is not clean, not the first ConditionalCheckFailed.
@@ -240,7 +292,7 @@ export function mapCancellation(
     return { index: -1, code: 'STALE_VERSION' };
   }
 
-  return { index, code: CANCELLATION_MAP[index] ?? 'STALE_VERSION' };
+  return { index, code: map[index] ?? 'STALE_VERSION' };
 }
 
 /**

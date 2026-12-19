@@ -25,6 +25,7 @@ import {
   gsi1,
   haversineKm,
   formatKm,
+  sku as makeSku,
   ERROR_MESSAGES,
   type Bundle,
   type ShelterRequest,
@@ -38,7 +39,7 @@ import {
   type ErrorCode,
   type ErrorContext,
 } from '@blanket-run/domain';
-import { buildClaimTransaction, mapCancellation, isThrottle, isConflict } from './transaction.js';
+import { buildClaimTransaction, mapCancellation, mergeBySku, isThrottle, isConflict } from './transaction.js';
 import { withIdempotency } from './idempotency.js';
 
 /** What AppSync sees. `context` and `alternatives` travel as AWSJSON strings. */
@@ -131,9 +132,65 @@ export function makeClaimCore({ ddb, table, now = () => new Date(), newEventId =
     if (!bundle) return failure('ALREADY_CLAIMED', { bundleId: a.bundleId });
     if (!request) return failure('REQUEST_CHANGED', { requestId: a.requestId });
 
-    const items = normaliseItems(bundle.items);
+    const items = mergeBySku(normaliseItems(bundle.items));
     if (items.length === 0) {
       return failure('INSUFFICIENT_STOCK', { bundleId: a.bundleId, availableQty: 0 });
+    }
+
+    // A bundle is claimed WHOLE. `splitBundle` is [v2] (§0), so there is no
+    // such thing as taking half of one, and the quantity that moves must be
+    // the bundle's own total rather than a number the client chose: the stock
+    // Updates below debit each line in full, and a request commit that
+    // disagreed with them would break §5's invariant in a way no condition
+    // could catch. The client's `qty` is therefore a staleness check, not an
+    // input — if the board it was read from no longer matches the bundle, say
+    // so with the real number instead of silently claiming a different amount.
+    const totalQty = items.reduce((sum, li) => sum + li.qty, 0);
+
+    /**
+     * The two pre-checks below exist only to give a BETTER message than the
+     * transaction's conditions would. They must never pre-empt the race: §3.1
+     * is explicit that item [0], the bundle, is the arbiter, and a volunteer
+     * who lost needs to hear ALREADY_CLAIMED, not "the shelter changed the
+     * request" — which is exactly what a headroom check in front of the
+     * transaction said, because the winner had just consumed the headroom.
+     * So they run only while the bundle still looks claimable to us; if it
+     * does not, fall through and let the transaction return the real verdict.
+     */
+    const bundleLooksClaimable =
+      bundle.status === 'AVAILABLE' && bundle.version === a.expectedBundleVersion;
+
+    if (bundleLooksClaimable && a.qty !== totalQty) {
+      return failure('STALE_VERSION', {
+        bundleId: a.bundleId,
+        requestedQty: a.qty,
+        actualQty: totalQty,
+        reason: 'BUNDLE_SIZE_CHANGED',
+      });
+    }
+
+    // Headroom, checked before the transaction so the volunteer is told that
+    // the bundle is bigger than what the shelter still needs, rather than
+    // being handed item [1]'s "the shelter changed this request".
+    const headroom =
+      (request.requestedQty ?? 0) - (request.committedQty ?? 0) - (request.deliveredQty ?? 0);
+    // ...and only while the REQUEST is current too. A stale version is the
+    // §3.3 signal the Amendment Card is built on, and it outranks "the bundle
+    // does not fit": the caller must learn the version moved, with the new
+    // number, rather than a remark about sizes.
+    const requestLooksCurrent = request.version === a.expectedRequestVersion;
+    if (bundleLooksClaimable && requestLooksCurrent && totalQty > headroom) {
+      return failure('REQUEST_CHANGED', {
+        bundleId: a.bundleId,
+        requestId: a.requestId,
+        currentVersion: request.version,
+        requestedQty: request.requestedQty,
+        committedQty: request.committedQty,
+        deliveredQty: request.deliveredQty,
+        headroom,
+        bundleTotalQty: totalQty,
+        reason: 'BUNDLE_LARGER_THAN_REMAINING_NEED',
+      });
     }
 
     const iso = now().toISOString();
@@ -168,11 +225,11 @@ export function makeClaimCore({ ddb, table, now = () => new Date(), newEventId =
       shelterId: a.shelterId,
       volunteerId: a.volunteerId,
       volunteerName: a.volunteerName,
-      qty: a.qty,
+      qty: totalQty,
       expectedBundleVersion: a.expectedBundleVersion,
       expectedRequestVersion: a.expectedRequestVersion,
       items,
-      maxCommittedQty: request.requestedQty - a.qty,
+      maxCommittedQty: request.requestedQty - totalQty,
       runId,
       eventId: newEventId(),
       now: iso,
@@ -213,7 +270,7 @@ export function makeClaimCore({ ddb, table, now = () => new Date(), newEventId =
           return failure(code, await contextFor(code, a, 0));
         }
 
-        const { index, code } = mapCancellation(e.CancellationReasons);
+        const { index, code } = mapCancellation(e.CancellationReasons, items.length);
         return failure(code, await contextFor(code, a, index));
       }
     }
@@ -247,15 +304,20 @@ export function makeClaimCore({ ddb, table, now = () => new Date(), newEventId =
 
     if (code === 'INSUFFICIENT_STOCK') {
       const b = await ddb.send(new GetCommand({ TableName: table, Key: key.bundle(a.hubId, a.bundleId) }));
-      const first = normaliseItems((b.Item as Bundle | undefined)?.items)[0];
-      if (!first) return base;
+      const lines = mergeBySku(normaliseItems((b.Item as Bundle | undefined)?.items));
+      // The stock band starts at index 2, so `index - 2` names the SKU that
+      // actually lost — not `items[0]`, which on a multi-SKU bundle would
+      // report the wrong goods and send the volunteer to check the wrong shelf.
+      const line = lines[index - 2] ?? lines[0];
+      if (!line) return base;
       const s = await ddb.send(
-        new GetCommand({ TableName: table, Key: key.hubStock(a.hubId, first.category, first.size) }),
+        new GetCommand({ TableName: table, Key: key.hubStock(a.hubId, line.category, line.size) }),
       );
       return {
         ...base,
+        sku: makeSku(line.category, line.size),
         availableQty: (s.Item as { allocated?: number } | undefined)?.allocated ?? 0,
-        requestedQty: a.qty,
+        requestedQty: line.qty,
       };
     }
 
