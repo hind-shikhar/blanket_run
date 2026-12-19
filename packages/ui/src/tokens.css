@@ -1,0 +1,53 @@
+/**
+ * packages/ui/tokens.css — the Stitch palette as plain CSS variables.
+ *
+ * §9: "until packages/ui lands, others use plain HTML with the token CSS
+ * variables — never hand-rolled components that get torn out later."
+ */
+:root {
+  --primary: #ea7b24;
+  --on-primary: #1e1b18;
+  --primary-container: #f7ebdf;
+  --on-primary-container: #8a3e05;
+  --secondary: #f8cb46;
+  --on-secondary: #1e1b18;
+  --secondary-container: #fff6db;
+  --on-secondary-container: #694b00;
+  --sage: #3b9e5c;
+  --sage-bg: #eaf5ee;
+  --sage-text: #236b3b;
+  --reroute-bg: #fff1e3;
+  --reroute-text: #9e4404;
+  --reroute-border: #f5cfa8;
+  --background: #faf6f1;
+  --on-background: #1e1b18;
+  --surface: #ffffff;
+  --on-surface: #1e1b18;
+  --surface-muted: #f7ebdf;
+  --on-surface-muted: #726a62;
+  --outline: #efe8df;
+  --outline-strong: #d9cfc3;
+  --info-bg: #ebf3fa;
+  --info-text: #1e5b8c;
+  --error: #ba1a1a;
+  --on-error: #ffffff;
+  --error-bg: #ffedea;
+  --error-border: #f3c4bc;
+
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-full: 9999px;
+
+  --gutter-xs: 4px;
+  --gutter-sm: 8px;
+  --gutter-md: 12px;
+  --gutter-lg: 16px;
+  --gutter-xl: 24px;
+  --page-margin: 16px;
+
+  --font-body: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+  --duration-state-change: 120ms;
+  --duration-surface-enter: 200ms;
+}

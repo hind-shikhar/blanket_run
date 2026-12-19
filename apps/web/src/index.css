@@ -1,0 +1,14 @@
+@import '../../../packages/ui/src/tokens.css';
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html { -webkit-tap-highlight-color: transparent; }
+/* AppShell paints the cream on a min-h-screen div, so the only thing this
+   catches is the overscroll/rubber-band strip, which was showing white. */
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--on-background);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+}

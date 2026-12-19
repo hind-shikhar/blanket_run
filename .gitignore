@@ -1,0 +1,30 @@
+node_modules/
+dist/
+.amplify/
+amplify_outputs*.json
+.env
+.env.local
+*.log
+.DS_Store
+.vite/
+coverage/
+
+# Shikhar's local working notes — not for the team.
+# Team-facing docs live in docs/HANDOFF.md and docs/STITCH_NOTES.md.
+*.local.md
+e2e.local.json
+.e2e-shots/
+
+# Emitted TypeScript, next to its source. `tsc -b --noEmit false` used to write
+# a sibling .js for every .ts/.tsx here. Because every import is written with a
+# .js extension, Vite then resolved the STALE emitted file instead of the
+# source: edits appeared to do nothing, and the dev server and `vite build`
+# both served yesterday's screens. The build script no longer emits, and these
+# are ignored so one never comes back through a commit.
+apps/web/src/**/*.js
+apps/web/vite.config.js
+*.tsbuildinfo
+packages/domain/src/**/*.js
+packages/fixtures/src/**/*.js
+packages/ui/src/**/*.js
+!packages/ui/src/tailwind-preset.js

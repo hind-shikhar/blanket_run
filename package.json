@@ -1,0 +1,46 @@
+{
+  "name": "blanket-run",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=20 <21"
+  },
+  "scripts": {
+    "sandbox": "ampx sandbox",
+    "dev": "npm run dev -w @blanket-run/web",
+    "build": "npm run build -w @blanket-run/web",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "race": "tsx scripts/race.ts",
+    "seed": "tsx scripts/seed.ts",
+    "reset": "tsx scripts/reset.ts",
+    "golden": "tsx scripts/golden-path.ts",
+    "edge": "tsx scripts/edge-cases.ts",
+    "live": "node scripts/e2e/live-updates.mjs",
+    "e2e": "node scripts/e2e/check.mjs",
+    "e2e:users": "node scripts/e2e-users.mjs",
+    "e2e:teardown": "node scripts/e2e-users.mjs --teardown"
+  },
+  "devDependencies": {
+    "@aws-amplify/backend": "^1.14.0",
+    "@aws-amplify/backend-cli": "^1.4.9",
+    "@aws-appsync/utils": "^1.12.0",
+    "@aws-sdk/client-dynamodb": "^3.726.0",
+    "@aws-sdk/client-lambda": "^3.726.0",
+    "@aws-sdk/lib-dynamodb": "^3.726.0",
+    "@playwright/test": "^1.66.1",
+    "aws-cdk-lib": "^2.177.0",
+    "constructs": "^10.4.2",
+    "esbuild": "^0.24.2",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3",
+    "vitest": "^2.1.8"
+  },
+  "dependencies": {
+    "aws-amplify": "^6.12.0"
+  }
+}

@@ -767,8 +767,8 @@ never against Kinjal's or Parth's code.
 1. **17 Dec:** `packages/ui` v0 — tokens, Button, Card, StatusPill, Input, plus the app
    shell. Five components and a layout, nothing more; three people build on it.
 2. Volunteer board: available bundles + `onBundleChanged`.
-3. Claim action + the lost-claim recovery UI (`ALREADY_CLAIMED` → ranked alternatives).
-4. Claimed-pickups / run view.
+3. Claim action + lost-claim recovery UI (`ALREADY_CLAIMED` → ranked alternatives).
+4. Claimed-pickups / run view 
 5. **Amendment Card** + accept/decline.
 6. **Fixture slice:** volunteers and runs in every status.
    Then: confirm-delivery screen (quantities only) + `startRun`.
@@ -1018,8 +1018,8 @@ No. Checked against the problem statement:
 
 | PS requirement | Still satisfied? |
 | --- | --- |
-| Uses Amplify | ✅ Gen 2 backend (`defineData`/`defineAuth`/`defineFunction`) + Amplify Hosting |
-| Uses Lambda | ✅ all transactional mutations and both crons |
+| Uses Amplify | ✅ Gen 2 backend (`defineData`/`defineAuth`/`defineFunction`). Hosting is NOT deployed — the rules do not require a live URL, and Amplify Hosting's free tier is the 12-month one, not always-free (§16 rule 6). |
+| Uses Lambda | ✅ all six transactional mutations. The crons this row used to mention are `[v2]`; none are deployed. |
 | Uses DynamoDB | ✅ single table, with cleaner key design than the original sketch |
 | Show what each collection point has | ✅ Hub console |
 | Show what nearby shelters asked for | ✅ Shelter console + live board |

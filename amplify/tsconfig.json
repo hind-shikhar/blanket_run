@@ -1,0 +1,11 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "baseUrl": "..",
+    "paths": {
+      "@blanket-run/domain": ["./packages/domain/src/index.ts"],
+      "@blanket-run/domain/*": ["./packages/domain/src/*"]
+    }
+  },
+  "include": ["./**/*.ts"]
+}
