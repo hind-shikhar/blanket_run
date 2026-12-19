@@ -11,7 +11,10 @@ import { readFileSync, existsSync } from 'node:fs';
 
 export type Outputs = Record<string, string | undefined>;
 
-export function readOutputs(): Outputs {
+/** What readOutputs guarantees: the two keys it refuses to return without. */
+export type ResolvedOutputs = Outputs & { blanketRunTableName: string; region: string };
+
+export function readOutputs(): ResolvedOutputs {
   const path = new URL('../../amplify_outputs.json', import.meta.url);
   if (!existsSync(path)) {
     throw new Error(
@@ -26,5 +29,5 @@ export function readOutputs(): Outputs {
       'amplify_outputs.json has no custom.blanketRunTableName — redeploy the backend.',
     );
   }
-  return custom;
+  return custom as ResolvedOutputs;
 }
