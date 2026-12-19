@@ -10,7 +10,7 @@ amplify_outputs*.json
 coverage/
 
 # Shikhar's local working notes — not for the team.
-# Team-facing docs live in docs/HANDOFF.md and docs/STITCH_NOTES.md.
+# Team-facing docs live in docs/STITCH_NOTES.md.
 *.local.md
 e2e.local.json
 .e2e-shots/

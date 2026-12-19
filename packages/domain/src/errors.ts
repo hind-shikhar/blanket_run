@@ -3,7 +3,7 @@
  *
  * OWNER: Parth. Written here on 18 Dec as the v0 contract because the repo was
  * empty and every other workstream compiles against it; Parth owns all further
- * edits. See docs/HANDOFF.md.
+ * edits.
  *
  * Seven v1 codes. An unhandled code must be a COMPILE error in the frontend,
  * not a runtime surprise — that is the whole point of the union type.

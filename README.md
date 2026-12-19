@@ -77,7 +77,7 @@ packages/fixtures/  state-complete seed data, one slice per owner
 packages/ui/        design tokens and components, from the Stitch export
 apps/web/           React + Vite: one entry screen, three role-routed consoles
 scripts/            race.ts (contention harness), seed.ts, reset.ts
-docs/               RUNBOOK.md (drive it by hand), HANDOFF.md, DEMO_SCRIPT.md, STITCH_NOTES.md
+docs/               RUNBOOK.md (drive it by hand), DEMO_SCRIPT.md, STITCH_NOTES.md
 ```
 
 Single DynamoDB table, **one** GSI, **PROVISIONED 25/25** — the free allowance exactly,
@@ -107,4 +107,4 @@ people build screens in parallel while the backend is down.
 | **Aaryaa** | `VOL#`, `RUN#`, `packages/ui` | volunteer PWA, the interface system |
 
 Exactly one function writes across prefixes — `claimBundle` — because that atomicity *is*
-the answer to the hard part. See [`docs/HANDOFF.md`](docs/HANDOFF.md).
+the answer to the hard part. See [`amplify/functions/claim-bundle/transaction.ts`](amplify/functions/claim-bundle/transaction.ts).
