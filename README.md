@@ -77,7 +77,7 @@ packages/fixtures/  state-complete seed data, one slice per owner
 packages/ui/        design tokens and components, from the Stitch export
 apps/web/           React + Vite: one entry screen, three role-routed consoles
 scripts/            race.ts (contention harness), seed.ts, reset.ts
-docs/               HANDOFF.md, STITCH_NOTES.md
+docs/               RUNBOOK.md (drive it by hand), HANDOFF.md, DEMO_SCRIPT.md, STITCH_NOTES.md
 ```
 
 Single DynamoDB table, **one** GSI, **PROVISIONED 25/25** — the free allowance exactly,
