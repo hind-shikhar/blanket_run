@@ -79,6 +79,18 @@ async function gql<T>(query: string, variables: Record<string, unknown>, pick: s
   }
 }
 
+/**
+ * `fallback` is the FIXTURE-MODE answer, and only that.
+ *
+ * It used to be returned whenever a read failed, backend or no backend. So a
+ * screen whose reads were all failing against the real API rendered a full,
+ * plausible board of seed data with the header badge still reading "live" —
+ * which is how the broken reads survived a whole day unnoticed. A system whose
+ * entire argument is "never tell a volunteer something that is not true" must
+ * not do that: with a backend configured, a failed read yields nothing, every
+ * screen already draws an honest empty state, and the console carries the
+ * reason.
+ */
 async function gqlList<T>(
   query: string,
   variables: Record<string, unknown>,
@@ -97,14 +109,14 @@ async function gqlList<T>(
     // board while every single read was failing -- so it is loud now.
     if (res.errors?.length) {
       console.error(`[api] ${pick} rejected by AppSync:`, res.errors.map((e) => e.message).join(' | '));
-      return fallback;
+      return [];
     }
     const rows = (res.data?.[pick] as Array<Record<string, unknown>> | null) ?? [];
     return rows.map(normalise);
   } catch (e) {
     const errs = (e as { errors?: Array<{ message?: string }> }).errors;
     if (errs?.length) console.error(`[api] ${pick} rejected by AppSync:`, errs.map((x) => x.message).join(' | '));
-    return fallback;
+    return [];
   }
 }
 

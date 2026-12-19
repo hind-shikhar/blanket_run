@@ -30,6 +30,17 @@ const backend = defineBackend({
   confirmDelivery,
 });
 
+/**
+ * No guest identities.
+ *
+ * Every operation in data/resource.ts is `allow.authenticated()` over the user
+ * pool, so the unauthenticated role was never reachable from this app — it was
+ * simply the Amplify default, handing anonymous callers temporary AWS
+ * credentials that nothing here needs. `defineAuth` in this version of
+ * @aws-amplify/backend has no option for it, so it is set on the CFN resource.
+ */
+backend.auth.resources.cfnResources.cfnIdentityPool.allowUnauthenticatedIdentities = false;
+
 // ─────────────────────────────────────────────────────────────────────────────
 // The single table (§5). Built in CDK, not with a.model(), because a.model()
 // creates ONE TABLE PER MODEL and §5 is one table with exactly one GSI.

@@ -23,7 +23,7 @@
       "require_symbols": true,
       "require_uppercase": true
     },
-    "unauthenticated_identities_enabled": true
+    "unauthenticated_identities_enabled": false
   },
   "data": {
     "url": "https://bzywxjh5c5gdpdy2tr5des7oc4.appsync-api.ap-south-1.amazonaws.com/graphql",

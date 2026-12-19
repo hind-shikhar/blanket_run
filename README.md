@@ -11,8 +11,9 @@ always-free tier. The full design is in [`MASTER_PLAN.md`](MASTER_PLAN.md).
 The problem statement's real requirement is not CRUD — it is **correctness under
 contention**:
 
-1. **Two volunteers claim the same bundle.** One atomic `TransactWriteItems` over five
-   items, each with its own `ConditionExpression`. The index of the cancelled item is
+1. **Two volunteers claim the same bundle.** One atomic `TransactWriteItems` — bundle,
+   request, one item per SKU, run, ledger — each with its own `ConditionExpression`.
+   The index of the cancelled item is
    mapped to a typed error, so the loser is told *which* invariant failed, *who* won and
    *what to do instead* — never "something went wrong".
    → [`amplify/functions/claim-bundle/transaction.ts`](amplify/functions/claim-bundle/transaction.ts)
@@ -22,16 +23,35 @@ contention**:
    and surfaces an Amendment Card the volunteer must accept. Nothing reroutes a driver
    silently.
 
+3. **A bundle holds more than one kind of thing.** The claim writes one
+   conditional stock Update *per SKU*, so 20 blankets and 10 jackets move 20 and 10,
+   not 30 off whichever line happened to be first. §5's invariant —
+   `available + allocated + committed + Σdelivered == Σintake` — holds per SKU, and
+   `scripts/golden-path.ts` asserts it against the real table rather than by eye.
+
 ```bash
 npm install
-npm run race     # 10 volunteers claim one bundle. Exactly one wins.
-npm test
+npm run race     # 10 volunteers claim one bundle. Exactly one wins. No AWS needed.
+npm test         # 27 tests over the contention core and the amendment diff
 npm run dev      # http://localhost:5173
 ```
 
 `npm run race` runs against an in-memory store that evaluates the real condition
-expressions, so it works with no AWS account. `npm run race -- --mode=lambda` runs it
-against the deployed Lambda — that is the one that proves DynamoDB's isolation.
+expressions, so it works with no AWS account. The three checks that need the deployed
+backend are:
+
+```bash
+npm run seed                     # fixtures, and forget every claim made against them
+npm run golden                   # intake → bundle → request → claim → amend → deliver
+npm run race -- --mode=lambda    # the same race through real DynamoDB isolation
+npm run e2e                      # both consoles in a real browser + a two-browser race
+```
+
+`npm run golden` is the one to run first: 26 assertions over the whole chain, including
+the §5 invariant and both graded requirements. `npm run e2e` drives Chrome, screenshots
+every screen at phone and desktop width, and races two signed-in volunteers for one
+bundle — it reports console errors, horizontal overflow and a loser who was not told who
+won. Create its Cognito identities once with `npm run e2e:users`.
 
 ## Shape
 

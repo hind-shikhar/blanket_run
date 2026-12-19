@@ -14,7 +14,24 @@
 
 import { key } from '@blanket-run/domain';
 
-const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
+/**
+ * Ledger keys are `LEDGER#<hub>` / `<at>#<eventId>` — the `at` IS the sort key,
+ * which is what makes access pattern 10 a time-ordered query with no index.
+ * So a timestamp taken from `Date.now()` gave every `npm run seed` a NEW key
+ * for the SAME event: seeding twice silently doubled the whole activity feed
+ * (and React then warned about duplicate `eventId` keys, which is how it was
+ * found). Anchoring to the start of the current UTC day makes the key
+ * deterministic, so re-seeding upserts instead of appending. The cost is that
+ * the feed reads a few hours older than `minutes` suggests; the benefit is that
+ * `npm run seed` is idempotent, which is what it is documented to be.
+ */
+const dayStart = Date.UTC(
+  new Date().getUTCFullYear(),
+  new Date().getUTCMonth(),
+  new Date().getUTCDate(),
+);
+
+const minutesAgo = (m: number) => new Date(dayStart - m * 60_000).toISOString();
 
 const EVENTS: Array<{
   hubId: string; type: string; sku?: string; delta?: number;

@@ -351,7 +351,10 @@ function ActivityTab({ feed }: { feed: LedgerView[] }) {
       ) : (
         <ul className="mt-gutter-md flex flex-col gap-gutter-sm">
           {feed.map((e) => (
-            <li key={e.eventId} className="flex items-baseline gap-gutter-md font-body text-body-md">
+            // `eventId` alone is not unique: the ledger key is `<at>#<eventId>`, so the
+            // same logical event at two timestamps is two real rows (an older seed left
+            // exactly that behind). Key on what the table keys on.
+            <li key={`${e.at}#${e.eventId}`} className="flex items-baseline gap-gutter-md font-body text-body-md">
               <span className="w-10 shrink-0 text-right font-label text-label-sm tabular-nums text-on-surface-muted">{ago(e.at)}</span>
               <span className={cx('flex shrink-0 items-center gap-gutter-xs font-label text-label-sm uppercase', FEED_TONE[e.type] ?? 'text-on-surface-muted')}>
                 <Icon name={FEED_ICON[e.type] ?? 'circle'} size={16} />
