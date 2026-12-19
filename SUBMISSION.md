@@ -148,7 +148,7 @@ volunteer is not told who won or is offered no alternatives.
 
 **Current state:** golden path 26/26 · 39/39 edge cases · race 1 winner / 9 typed losers
 both locally and through the deployed Lambda · browser check clean on both the dev server
-and the production bundle · 27 unit tests · both typechecks clean.
+and the production bundle · 41 unit tests · both typechecks clean.
 
 ## Honest limitations
 
