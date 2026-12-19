@@ -323,6 +323,112 @@ async function main() {
     return mine.length === 1 && mine[0]!['status'] === 'DELIVERED';
   })());
 
+  // ── 8. splitBundle (Kinjal, W2b) ───────────────────────────────────────────
+  //
+  // Added last, on a bundle of its own, so the seven sections above keep
+  // testing exactly what they tested before. The headline assertion is the
+  // NEGATIVE one: a split must move no stock whatsoever.
+  console.log(c.cyan('\n  8. splitBundle — Kinjal, W2b'));
+
+  const beforeSplit = await stockRow();
+  const splitSrc = await call('createBundleFunctionName', {
+    hubId: HUB, items: JSON.stringify([{ category: 'JACKET', size: 'ADULT', qty: 6 }]),
+    actor: 'golden-path',
+  });
+  check('a bundle to split was created', splitSrc.ok, splitSrc.error?.message ?? '');
+  const src = dataOf<{ bundleId: string }>(splitSrc);
+
+  const afterSrcBundle = await stockRow();
+  const split = await call('splitBundleFunctionName', {
+    bundleId: src.bundleId, hubId: HUB,
+    items: JSON.stringify([{ category: 'JACKET', size: 'ADULT', qty: 2 }]),
+    actor: 'golden-path',
+  });
+  check('split succeeds', split.ok, split.error?.message ?? '');
+  const sp = dataOf<{ newBundleId: string; takenQty: number; remainderQty: number }>(split);
+  check('it reports 2 taken and 4 left',
+    sp?.takenQty === 2 && sp?.remainderQty === 4,
+    `took ${sp?.takenQty}, left ${sp?.remainderQty}`);
+
+  const afterSplit = await stockRow();
+  check('★ a split moves NO stock — every counter is byte-identical',
+    afterSplit.available === afterSrcBundle.available &&
+    afterSplit.allocated === afterSrcBundle.allocated &&
+    afterSplit.committed === afterSrcBundle.committed,
+    `allocated ${afterSrcBundle.allocated} → ${afterSplit.allocated}`);
+  check('§5 invariant survives the split untouched',
+    afterSplit.total === afterSrcBundle.total,
+    `total ${afterSrcBundle.total}`);
+
+  const newB = await ddb.send(new GetCommand({
+    TableName: TABLE, Key: key.bundle(HUB, sp.newBundleId),
+  }));
+  const nb = (newB.Item ?? {}) as Record<string, unknown>;
+  check('the carved-off bundle exists, AVAILABLE, v0',
+    nb['status'] === 'AVAILABLE' && nb['version'] === 0 && nb['totalQty'] === 2,
+    `${sp?.newBundleId} qty=${String(nb['totalQty'])}`);
+  check('it records where it came from',
+    nb['splitFrom'] === src.bundleId, `splitFrom=${String(nb['splitFrom'])}`);
+
+  const oldB = await ddb.send(new GetCommand({
+    TableName: TABLE, Key: key.bundle(HUB, src.bundleId),
+  }));
+  const ob = (oldB.Item ?? {}) as Record<string, unknown>;
+  check('the original shrank to 4 and bumped its version',
+    ob['totalQty'] === 4 && (ob['version'] as number) === 1,
+    `qty=${String(ob['totalQty'])} v${String(ob['version'])}`);
+
+  const boardAfterSplit = await ddb.send(new QueryCommand({
+    TableName: TABLE, IndexName: 'GSI1',
+    KeyConditionExpression: 'GSI1PK = :pk',
+    ExpressionAttributeValues: { ':pk': gsi1.statusPk('AVAILABLE', 'DELHI_NCR') },
+  }));
+  const ids = (boardAfterSplit.Items ?? []).map((i) => i['bundleId']);
+  check('BOTH halves are claimable on the board',
+    ids.includes(src.bundleId) && ids.includes(sp.newBundleId),
+    `${ids.length} bundle(s) available`);
+
+  const splitLedger = await ddb.send(new QueryCommand({
+    TableName: TABLE,
+    KeyConditionExpression: 'PK = :pk',
+    ExpressionAttributeValues: { ':pk': `LEDGER#${HUB}` },
+    ScanIndexForward: false, Limit: 25,
+  }));
+  const ev = (splitLedger.Items ?? []).find((i) => i['type'] === 'BUNDLE_SPLIT');
+  check('a BUNDLE_SPLIT event was written with a zero delta',
+    !!ev && ev['delta'] === 0, ev ? String(ev['reason']) : 'no event');
+
+  // The three refusals, each a typed error rather than a crash.
+  const tooMuch = await call('splitBundleFunctionName', {
+    bundleId: src.bundleId, hubId: HUB,
+    items: JSON.stringify([{ category: 'JACKET', size: 'ADULT', qty: 99 }]),
+  });
+  check('splitting more than it holds is refused',
+    !tooMuch.ok && tooMuch.error?.code === 'VALIDATION', tooMuch.error?.message ?? '');
+
+  const everything = await call('splitBundleFunctionName', {
+    bundleId: src.bundleId, hubId: HUB,
+    items: JSON.stringify([{ category: 'JACKET', size: 'ADULT', qty: 4 }]),
+  });
+  check('splitting the whole bundle is refused — that is a rename',
+    !everything.ok && everything.error?.code === 'VALIDATION', everything.error?.message ?? '');
+
+  const claimedSplit = await call('splitBundleFunctionName', {
+    bundleId: b.bundleId, hubId: HUB,
+    items: JSON.stringify([{ category: 'JACKET', size: 'ADULT', qty: 1 }]),
+  });
+  check('a bundle that is no longer available cannot be split',
+    !claimedSplit.ok && claimedSplit.error?.code === 'ALREADY_CLAIMED',
+    claimedSplit.error?.code ?? '');
+
+  const stillClean = await stockRow();
+  // createBundle moved 6 available -> allocated, which conserves the total;
+  // the split and the three refusals moved nothing at all. So the total is the
+  // same number it was before any of section 8 ran.
+  check('★ after a split and three refusals, the SKU total is unchanged',
+    stillClean.total === beforeSplit.total,
+    `total ${beforeSplit.total} → ${stillClean.total}`);
+
   // ── Result ─────────────────────────────────────────────────────────────────
   const failed = checks.filter((x) => !x.pass);
   console.log();

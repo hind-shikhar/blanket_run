@@ -14,9 +14,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Button, Card, StatusPill, Banner, cx } from '@blanket-run/ui';
 import {
-  listBoardBundles, listOpenNeeds, claimBundle, onClaimHappened,
+  listBoardBundles, listOpenNeeds, claimBundle, splitBundle, onClaimHappened,
   type BundleView, type RequestView, type BundleAlternativeView, type ApiError,
 } from '../../api.js';
+import type { LineItem } from '@blanket-run/domain';
+import { splitTakeFor } from './split-plan.js';
 import type { Session } from '../../session.js';
 
 const CITY = 'DELHI_NCR';
@@ -201,6 +203,40 @@ export function VolunteerBoard({ session }: { session: Session }) {
     [session, refresh],
   );
 
+  /**
+   * W2b — "this shelter needs 10 and the bundle is 25".
+   *
+   * Two calls, deliberately, and in this order. splitBundle is atomic on its
+   * own: either the board gains a correctly-sized bundle or nothing changed.
+   * The claim that follows is the ordinary claim, with the ordinary race
+   * handling — so if another volunteer takes the new bundle in the gap, the
+   * loser sees the usual recovery card rather than a special case nobody
+   * tested. The split is never wasted either way: the carved-off bundle stays
+   * on the board for whoever wants it.
+   */
+  const doSplitAndClaim = useCallback(
+    async (b: BundleView, need: RequestView, take: LineItem[]) => {
+      setBusyId(b.bundleId);
+      setLost(null);
+      const res = await splitBundle({
+        bundleId: b.bundleId,
+        hubId: b.hubId,
+        items: take,
+        actor: session.displayName,
+      });
+      if (!res.ok) {
+        setBusyId(null);
+        setLost({ error: res.error, alternatives: [] });
+        void refresh();
+        return;
+      }
+      setBusyId(null);
+      // The carved-off bundle is brand new, so its version is 0.
+      await doClaim({ bundleId: res.data.newBundleId, hubId: b.hubId, version: 0 }, need, res.data.takenQty);
+    },
+    [session, refresh, doClaim],
+  );
+
   if (loading) {
     return <p className="py-gutter-xl text-center font-body text-body-sm text-on-surface-muted">Loading the board…</p>;
   }
@@ -256,14 +292,17 @@ export function VolunteerBoard({ session }: { session: Session }) {
           {bundles.map((b) => {
             const need = needFor(b);
             const headroom = need ? need.requestedQty - need.committedQty - need.deliveredQty : 0;
-            // A bundle is claimed WHOLE: `splitBundle` is [v2], so the server
-            // commits the bundle's own total and refuses anything else. Asking
-            // for `min(totalQty, headroom)` used to send a smaller number that
-            // the server could not honour, so offer the claim only when the
-            // shelter still has room for the whole bundle, and say so when it
-            // does not instead of letting the tap fail.
+            // A bundle is still claimed WHOLE: the server commits the bundle's
+            // own total and refuses anything else, so asking for
+            // `min(totalQty, headroom)` would send a number it cannot honour.
+            // What W2b changed is the answer when it does not fit. Instead of
+            // a dead button, carve a correctly-sized bundle off first
+            // (splitBundle) and claim THAT in full — see doSplitAndClaim.
             const qty = b.totalQty;
             const fits = !!need && headroom >= qty;
+            // When the whole bundle will not fit, work out the part that would.
+            const take = !fits && need ? splitTakeFor(b, need, headroom) : null;
+            const takeQty = take ? take.reduce((n, li) => n + li.qty, 0) : 0;
             return (
               <Card as="li" key={b.bundleId} className="p-gutter-lg">
                 <div className="flex items-start justify-between gap-gutter-md">
@@ -275,29 +314,44 @@ export function VolunteerBoard({ session }: { session: Session }) {
                     <p className="mt-gutter-xs font-body text-body-md text-on-surface">{qtyLabel(b.items)}</p>
                     <p className="mt-gutter-xs font-body text-body-sm text-on-surface-muted">
                       {b.hubId} · listed {ago(b.updatedAt)}
+                      {b.splitFrom ? ` · split from ${b.splitFrom}` : ''}
                     </p>
                     {need && fits ? (
                       <p className="mt-gutter-sm font-body text-body-sm text-on-surface-muted">
                         Matches <span className="font-medium text-on-surface">{need.shelterId}</span>
                         {need.priority === 'CRITICAL' ? ' · critical' : ''} · needs {headroom} more
                       </p>
+                    ) : need && take ? (
+                      <p className="mt-gutter-sm font-body text-body-sm text-on-surface-muted">
+                        <span className="font-medium text-on-surface">{need.shelterId}</span> needs only{' '}
+                        {headroom} more, and this bundle is {qty}. Take {takeQty} and the rest
+                        ({qty - takeQty}) stays at the hub for someone else.
+                      </p>
                     ) : need ? (
                       <p className="mt-gutter-sm font-body text-body-sm text-on-surface-muted">
                         <span className="font-medium text-on-surface">{need.shelterId}</span> needs only{' '}
-                        {headroom} more, and this bundle is {qty}. Bundles travel whole — splitting
-                        one is not in this version.
+                        {headroom} more, and nothing in this bundle can be split off to match.
                       </p>
                     ) : (
                       <p className="mt-gutter-sm font-body text-body-sm text-on-surface-muted">No open need matches this bundle yet.</p>
                     )}
                   </div>
-                  <Button
-                    loading={busyId === b.bundleId}
-                    disabled={!fits}
-                    onClick={() => need && void doClaim(b, need, qty)}
-                  >
-                    Claim
-                  </Button>
+                  {need && !fits && take ? (
+                    <Button
+                      loading={busyId === b.bundleId}
+                      onClick={() => void doSplitAndClaim(b, need, take)}
+                    >
+                      Take {takeQty}
+                    </Button>
+                  ) : (
+                    <Button
+                      loading={busyId === b.bundleId}
+                      disabled={!fits}
+                      onClick={() => need && void doClaim(b, need, qty)}
+                    >
+                      Claim
+                    </Button>
+                  )}
                 </div>
               </Card>
             );

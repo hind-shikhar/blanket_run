@@ -78,7 +78,10 @@ const STOCK: Array<[string, Category, Size, number, number, number]> = [
   ['H-ROHINI-7', 'WARM_WEAR', 'ADULT', 40, 0, 0],
 
   // Noida — a langar hall, so warm wear and sleeping bags, few blankets.
-  ['H-NOIDA-62', 'SLEEPING_BAG', 'ADULT', 74, 20, 0],
+  // 55 allocated = B-9QF (20) + B-6XJ (35). B-6XJ is deliberately bigger
+  // than the only need that wants sleeping bags, so the board has a real
+  // case for splitBundle (W2b) without anyone having to set one up.
+  ['H-NOIDA-62', 'SLEEPING_BAG', 'ADULT', 39, 55, 0],
   ['H-NOIDA-62', 'WARM_WEAR', 'ADULT', 210, 0, 0],
   ['H-NOIDA-62', 'WARM_WEAR', 'CHILD', 95, 0, 0],
   ['H-NOIDA-62', 'BLANKET', 'ADULT', 18, 0, 0],
@@ -108,6 +111,14 @@ const BUNDLES: Array<{
   {
     hubId: 'H-NOIDA-62', bundleId: 'B-9QF', status: 'AVAILABLE', ageHours: 26,
     items: [{ category: 'SLEEPING_BAG', size: 'ADULT', qty: 20 }],
+  },
+  {
+    // Too big for the only open sleeping-bag need (R-KP-0004 asks for 20), so
+    // the volunteer board offers "Take 20" rather than a dead Claim button.
+    // This is the seeded case for W2b; without it, every seeded bundle happens
+    // to fit and the split path never shows itself in a demo.
+    hubId: 'H-NOIDA-62', bundleId: 'B-6XJ', status: 'AVAILABLE', ageHours: 5,
+    items: [{ category: 'SLEEPING_BAG', size: 'ADULT', qty: 35 }],
   },
   {
     hubId: 'H-OKHLA-3', bundleId: 'B-5TD', status: 'CLAIMED', ageHours: 1,

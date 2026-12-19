@@ -12,6 +12,7 @@ import { data } from './data/resource.js';
 import { claimBundle } from './functions/claim-bundle/resource.js';
 import { createDonationIntake } from './functions/donation-intake/resource.js';
 import { createBundle } from './functions/create-bundle/resource.js';
+import { splitBundle } from './functions/split-bundle/resource.js';
 import { createRequest } from './functions/create-request/resource.js';
 import { amendRequest } from './functions/amend-request/resource.js';
 import { confirmDelivery } from './functions/confirm-delivery/resource.js';
@@ -26,6 +27,7 @@ const backend = defineBackend({
   claimBundle,
   createDonationIntake,
   createBundle,
+  splitBundle,
   createRequest,
   amendRequest,
   confirmDelivery,
@@ -117,6 +119,7 @@ const functions = [
   backend.claimBundle,
   backend.createDonationIntake,
   backend.createBundle,
+  backend.splitBundle,
   backend.createRequest,
   backend.amendRequest,
   backend.confirmDelivery,
@@ -140,6 +143,7 @@ backend.addOutput({
     claimBundleFunctionName: backend.claimBundle.resources.lambda.functionName,
     createDonationIntakeFunctionName: backend.createDonationIntake.resources.lambda.functionName,
     createBundleFunctionName: backend.createBundle.resources.lambda.functionName,
+    splitBundleFunctionName: backend.splitBundle.resources.lambda.functionName,
     createRequestFunctionName: backend.createRequest.resources.lambda.functionName,
     amendRequestFunctionName: backend.amendRequest.resources.lambda.functionName,
     confirmDeliveryFunctionName: backend.confirmDelivery.resources.lambda.functionName,

@@ -137,6 +137,15 @@ Two tabs: **Board** and **My run**.
   when some open shelter need matches its contents *and* still has room for the whole
   bundle. Reseed (§1) and they come back.
 
+**A bundle too big for the shelter** — look for `B-6XJ` at Noida: 35 sleeping bags, while
+the only open sleeping-bag need wants 20.
+- ✅ Its button reads **Take 20**, not a greyed-out Claim, and the card explains that the
+  other 15 stay at the hub.
+- Tap it. ✅ You get a *new* bundle code on your run sheet carrying **20**, not 35 — the
+  bundle was split, and the 15-unit remainder is back on the board for someone else.
+- ✅ In the hub's **Activity** tab: a `BUNDLE_SPLIT` event. In **Stock**: nothing moved.
+  A split redistributes goods between two bundles; it never crosses a counter.
+
 **Claim** a bundle.
 - ✅ A confirmation naming the bundle code, telling you to show it at the hub gate.
 - ✅ The bundle disappears from the board.
@@ -210,21 +219,21 @@ No AWS account needed:
 
 ```bash
 npm run race     # 10 volunteers claim one bundle. Exactly one wins.
-npm test         # 44 unit tests
+npm test         # 73 unit tests
 ```
 
 Against the live backend:
 
 ```bash
 npm run reset && npm run seed
-npm run golden                  # 35 assertions: intake → bundle → request → claim →
+npm run golden                  # 49 assertions: intake → bundle → request → claim →
                                 # start → amend → deliver, including the stock invariant
 
 npm run reset && npm run seed
 npm run race -- --mode=lambda   # the same race through real DynamoDB isolation
 
 npm run reset && npm run seed
-npm run edge                    # 47 boundary conditions, each asserting a typed error code
+npm run edge                    # 60 boundary conditions, each asserting a typed error code
 ```
 
 Driving a real Chrome (needs `npm run dev` running in another terminal):

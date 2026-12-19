@@ -137,14 +137,19 @@ export function makeClaimCore({ ddb, table, now = () => new Date(), newEventId =
       return failure('INSUFFICIENT_STOCK', { bundleId: a.bundleId, availableQty: 0 });
     }
 
-    // A bundle is claimed WHOLE. `splitBundle` is [v2] (§0), so there is no
-    // such thing as taking half of one, and the quantity that moves must be
-    // the bundle's own total rather than a number the client chose: the stock
+    // A bundle is claimed WHOLE, and that stayed true when splitBundle (W2b)
+    // arrived: splitting is a SEPARATE mutation that produces a correctly
+    // sized bundle first, which is then claimed in full by this one. Nothing
+    // here takes half of anything. The quantity that moves must be the
+    // bundle's own total rather than a number the client chose: the stock
     // Updates below debit each line in full, and a request commit that
     // disagreed with them would break §5's invariant in a way no condition
     // could catch. The client's `qty` is therefore a staleness check, not an
     // input — if the board it was read from no longer matches the bundle, say
     // so with the real number instead of silently claiming a different amount.
+    // It is also what makes the split-then-claim pair safe: if another manager
+    // splits the bundle in the gap, the size no longer matches and the claim
+    // refuses rather than committing the wrong amount.
     const totalQty = items.reduce((sum, li) => sum + li.qty, 0);
 
     /**

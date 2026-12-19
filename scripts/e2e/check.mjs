@@ -133,22 +133,28 @@ try {
   // ── 2..5. one console per role ────────────────────────────────────────────
   const tours = [
     {
-      n: '[2/6] volunteer board', email: 'e2e-volunteer@blanketrun.test', slug: '03-volunteer-board',
+      n: '[2/7] volunteer board', email: 'e2e-volunteer@blanketrun.test', slug: '03-volunteer-board',
       after: async (page) => {
         await page.waitForSelector('h3', { timeout: 20000 });
         const n = await page.locator('li').count();
         note(`    board   ${n} list items`);
         const claims = await page.getByRole('button', { name: /^Claim$/ }).count();
-        note(`    claim   ${claims} claim buttons`);
-        if (claims === 0) problems.push({ where: 'board', kind: 'empty', text: 'no Claim buttons on the board' });
+        // W2b: a bundle too big for the shelter's remaining need now offers
+        // "Take N" (split then claim) instead of a dead Claim button. Both are
+        // a usable board; zero of BOTH is the real failure.
+        const takes = await page.getByRole('button', { name: /^Take \d+$/ }).count();
+        note(`    claim   ${claims} claim, ${takes} split-and-take buttons`);
+        if (claims + takes === 0) {
+          problems.push({ where: 'board', kind: 'empty', text: 'no Claim or Take buttons on the board' });
+        }
       },
     },
     {
-      n: '[3/6] volunteer run', email: 'e2e-volunteer@blanketrun.test', slug: '04-volunteer-run',
+      n: '[3/7] volunteer run', email: 'e2e-volunteer@blanketrun.test', slug: '04-volunteer-run',
       after: async (page) => { await page.getByRole('tab', { name: /my run/i }).click(); await page.waitForTimeout(600); },
     },
     {
-      n: '[4/6] hub console', email: 'e2e-hub@blanketrun.test', slug: '05-hub',
+      n: '[4/7] hub console', email: 'e2e-hub@blanketrun.test', slug: '05-hub',
       after: async (page, tag) => {
         for (const t of ['Intake', 'Stock', 'Bundles', 'Activity']) {
           await page.getByRole('tab', { name: t }).click();
@@ -160,7 +166,7 @@ try {
       skipMainShot: true,
     },
     {
-      n: '[5/6] shelter console', email: 'e2e-shelter@blanketrun.test', slug: '06-shelter',
+      n: '[5/7] shelter console', email: 'e2e-shelter@blanketrun.test', slug: '06-shelter',
       after: async (page) => { await page.waitForTimeout(900); },
     },
   ];
@@ -180,8 +186,73 @@ try {
     }
   }
 
-  // ── 6. the race, through the UI, two real browser contexts ────────────────
-  note('\n[6/6] two volunteers, one bundle, through the UI');
+  // ── 6. splitBundle, through the UI (W2b) ──────────────────────────────────
+  //
+  // The Lambda is covered by golden-path and edge-cases. What only a browser
+  // can prove is that the board OFFERS the split when a bundle is too big for
+  // the need, and that one tap really does carve it, claim the right part and
+  // leave the remainder behind for somebody else.
+  note('\n[6/7] a bundle too big for the need is split, then claimed');
+  {
+    const ctx = await browser.newContext({ viewport: PHONE, deviceScaleFactor: 2 });
+    const page = await ctx.newPage();
+    watch(page, 'split');
+    await signIn(page, 'e2e-volunteer@blanketrun.test');
+    await page.waitForSelector('h3', { timeout: 20000 });
+    await page.waitForTimeout(1500);
+
+    const takeBtn = page.getByRole('button', { name: /^Take \d+$/ }).first();
+    const offered = await page.getByRole('button', { name: /^Take \d+$/ }).count();
+    if (offered === 0) {
+      problems.push({
+        where: 'split', kind: 'missing',
+        text: 'no "Take N" offered — the seeded over-sized bundle (B-6XJ) is gone or already claimed',
+      });
+    } else {
+      const card = page.locator('li')
+        .filter({ has: page.getByRole('button', { name: /^Take \d+$/ }) }).first();
+      const before = (await card.innerText()).replace(/\s+/g, ' ');
+      const label = (await takeBtn.innerText()).trim();
+      const want = Number(label.replace(/\D/g, ''));
+      note(`    offer   ${label}  on  ${before.slice(0, 70)}`);
+      await shot(page, '08-split-offer');
+
+      const boardCountBefore = await page.locator('li').count();
+      await takeBtn.click();
+      await page.waitForTimeout(8000);
+
+      const body = (await page.locator('body').innerText()).replace(/\s+/g, ' ');
+      const won = /Claimed . it is yours/.test(body);
+      note(`    claimed after split: ${won}`);
+      if (!won) {
+        problems.push({ where: 'split', kind: 'claim', text: `split did not lead to a claim: ${body.slice(0, 200)}` });
+      }
+
+      await page.getByRole('tab', { name: /my run/i }).click();
+      await page.waitForTimeout(2500);
+      const run = (await page.locator('body').innerText()).replace(/\s+/g, ' ');
+      // The run must carry the SPLIT quantity, not the original bundle's.
+      if (!run.includes(`${want} \u00d7`)) {
+        problems.push({ where: 'split', kind: 'qty', text: `run sheet does not show ${want} units: ${run.slice(0, 200)}` });
+      } else {
+        note(`    run sheet carries ${want} units, not the original bundle size`);
+      }
+      await shot(page, '09-split-run');
+
+      await page.getByRole('tab', { name: /^board$/i }).click();
+      await page.waitForTimeout(2500);
+      const after = await page.locator('li').count();
+      // One bundle was claimed, one remainder appeared: the count holds.
+      note(`    board    ${boardCountBefore} -> ${after} cards (remainder stayed behind)`);
+      if (after < boardCountBefore) {
+        problems.push({ where: 'split', kind: 'remainder', text: `the remainder did not return to the board (${boardCountBefore} -> ${after})` });
+      }
+    }
+    await ctx.close();
+  }
+
+  // ── 7. the race, through the UI, two real browser contexts ────────────────
+  note('\n[7/7] two volunteers, one bundle, through the UI');
   const ctxA = await browser.newContext({ viewport: PHONE, deviceScaleFactor: 2 });
   const ctxB = await browser.newContext({ viewport: PHONE, deviceScaleFactor: 2 });
   const [a, b] = [await ctxA.newPage(), await ctxB.newPage()];
@@ -190,9 +261,15 @@ try {
   await signIn(b, 'e2e-volunteer2@blanketrun.test');
   await a.waitForSelector('h3'); await b.waitForSelector('h3');
 
-  const target = (await a.locator('h3').first().innerText()).trim();
+  // Pick a card that actually offers a whole-bundle Claim. Since W2b the first
+  // card on the board may offer "Take N" instead, and racing two volunteers on
+  // a split would be testing a different thing: each would carve off their own
+  // new bundle and BOTH would win, which is correct behaviour and not the
+  // contention this check exists to prove.
+  const cardA = a.locator('li').filter({ has: a.getByRole('button', { name: /^Claim$/ }) }).first();
+  await cardA.waitFor({ timeout: 20000 });
+  const target = (await cardA.locator('h3').first().innerText()).trim();
   note(`    target  ${target}`);
-  const cardA = a.locator('li').filter({ hasText: target }).first();
   const cardB = b.locator('li').filter({ hasText: target }).first();
   const btnA = cardA.getByRole('button', { name: /^Claim$/ });
   const btnB = cardB.getByRole('button', { name: /^Claim$/ });

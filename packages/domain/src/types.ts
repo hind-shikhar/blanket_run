@@ -109,6 +109,12 @@ export interface Bundle {
   claimedBy?: string;
   claimedByName?: string;
   claimedAt?: string;
+  /**
+   * Set on the smaller bundle that splitBundle carved off, naming the bundle
+   * it came from. Provenance only: nothing branches on it. A hub manager
+   * looking at B-9TT needs to know it is half of the B-4F2 they packed.
+   */
+  splitFrom?: string;
   /** [v2] holds */
   heldBy?: string;
   holdExpiresAt?: string;
@@ -200,6 +206,11 @@ export interface Run {
 export const LEDGER_EVENT_TYPES = [
   'INTAKE',
   'BUNDLE_CREATED',
+  // splitBundle (W2b). A split moves NO stock: both halves are already
+  // `allocated` at the hub, so the §5 invariant is untouched by construction.
+  // The event exists so the hub can see WHY a bundle code it printed is
+  // suddenly smaller, and so a ledger replay can reconstruct the lineage.
+  'BUNDLE_SPLIT',
   'BUNDLE_CLAIMED',
   'RUN_STARTED',
   'DELIVERED',

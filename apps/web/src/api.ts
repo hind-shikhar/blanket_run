@@ -159,6 +159,8 @@ export interface BundleView {
   bundleId: string; hubId: string; city: string; status: string; version: number;
   items: LineItem[]; totalQty: number; updatedAt: string;
   claimedBy?: string | null; claimedByName?: string | null;
+  /** Set when splitBundle carved this one off another: the parent's code. */
+  splitFrom?: string | null;
 }
 
 export interface RequestView {
@@ -188,7 +190,7 @@ export interface LedgerView { eventId: string; at: string; type: string; sku?: s
  * real browser run surfaced it; tsc cannot see inside a query string.
  */
 const F = {
-  bundle: 'bundleId hubId city status version totalQty updatedAt claimedBy claimedByName items',
+  bundle: 'bundleId hubId city status version totalQty updatedAt claimedBy claimedByName splitFrom items',
   request: 'requestId shelterId city status version requestedQty committedQty deliveredQty priority neededBy amendmentSummary amendmentMaterial amendmentDiff items',
   run: 'runId volunteerId status hubId shelterId bundleId requestId requestVersionSeen claimedAt startedAt snapshotItems stops',
 };
@@ -279,6 +281,18 @@ export const createBundle = (v: { hubId: string; items: LineItem[]; actor?: stri
   gql<{ bundleId: string; totalQty: number }>(
     `mutation($hubId:String!,$items:AWSJSON!,$actor:String){createBundle(hubId:$hubId,items:$items,actor:$actor){ok data error { code message context }}}`,
     { ...v, items: JSON.stringify(v.items) }, 'createBundle');
+
+/**
+ * Carve a smaller bundle out of an AVAILABLE one. `items` is the part to take
+ * OFF. Returns the new bundle's code, which the caller then claims.
+ */
+export const splitBundle = (v: { bundleId: string; hubId: string; items: LineItem[]; actor?: string }) =>
+  gql<{
+    bundleId: string; newBundleId: string;
+    taken: LineItem[]; takenQty: number; remainder: LineItem[]; remainderQty: number;
+  }>(
+    `mutation($bundleId:String!,$hubId:String!,$items:AWSJSON!,$actor:String){splitBundle(bundleId:$bundleId,hubId:$hubId,items:$items,actor:$actor){ok data error { code message context }}}`,
+    { ...v, items: JSON.stringify(v.items) }, 'splitBundle');
 
 export const createRequest = (v: { shelterId: string; items: LineItem[]; priority: string; neededBy?: string; actor?: string }) =>
   gql<{ requestId: string; requestedQty: number }>(

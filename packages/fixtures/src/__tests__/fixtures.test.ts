@@ -57,6 +57,37 @@ describe('the loader', () => {
     expect(stock!['committed']).toBe(0);
   });
 
+  it('seeds a bundle that is too big for its need, so the split path is demoable', () => {
+    // W2b. Without this, every seeded bundle happens to fit the open need it
+    // matches, the board never draws a "Take N" button, and splitBundle looks
+    // unused in a demo even though it works. If someone rebalances the seed
+    // data, this fails loudly rather than quietly removing a feature.
+    const all = rows();
+    const bundle = all.find((r) => r['bundleId'] === 'B-6XJ');
+    expect(bundle, 'B-6XJ is the seeded split case').toBeDefined();
+    expect(bundle!['status']).toBe('AVAILABLE');
+    expect(bundle!['totalQty']).toBe(35);
+
+    const need = all.find((r) => r['requestId'] === 'R-KP-0004');
+    expect(need, 'R-KP-0004 is the only open sleeping-bag need').toBeDefined();
+    const headroom =
+      (need!['requestedQty'] as number) -
+      (need!['committedQty'] as number) -
+      (need!['deliveredQty'] as number);
+    expect(headroom).toBeGreaterThan(0);
+    expect(bundle!['totalQty'] as number).toBeGreaterThan(headroom);
+  });
+
+  it('keeps the sleeping-bag stock row consistent with both its bundles', () => {
+    // B-9QF (20) + B-6XJ (35) are both allocated at Noida. If `allocated` does
+    // not cover them, the first claim fails its `allocated >= qty` condition.
+    const k = key.hubStock('H-NOIDA-62', 'SLEEPING_BAG', 'ADULT');
+    const stock = rows().find((r) => pk(r) === k.PK && sk(r) === k.SK);
+    expect(stock).toBeDefined();
+    expect(stock!['allocated']).toBe(55);
+    expect((stock!['available'] as number) + (stock!['allocated'] as number)).toBe(94);
+  });
+
   it('names the slice when asked for one that does not exist', () => {
     expect(() => load(['nope'])).toThrow(/Unknown fixture slice "nope"/);
   });

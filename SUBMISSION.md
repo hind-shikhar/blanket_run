@@ -38,6 +38,13 @@ Three consoles over one shared, live picture of the city.
   real pickup and drop addresses, the Amendment Card, and confirm-delivery with actual
   quantities.
 
+A bundle that is bigger than what the shelter still needs is not a dead end. The board
+offers **Take N**: `splitBundle` carves a correctly-sized bundle off, the volunteer claims
+that, and the remainder stays on the board for someone else. The split is interesting
+because of what it does *not* do — it moves no stock at all. Both halves are already
+`allocated` at the same hub, so §5's invariant is preserved by construction rather than by
+arithmetic, and there is no partial failure to recover from.
+
 A run moves through three states, and the distinction earns its keep: a claim makes the
 bundle yours, **starting the run** says you have it in the vehicle, and a delivery says what
 you handed over. Keeping "claimed" apart from "collected" is what lets the hub tell a bundle
@@ -104,7 +111,7 @@ Everything runs on AWS, inside the always-free allowance.
 | Service | What it does here |
 | --- | --- |
 | **AWS Amplify (Gen 2)** | The whole backend definition — `defineAuth`, `defineData`, `defineFunction` — plus CDK for the table. One shared sandbox in `ap-south-1`. |
-| **AWS Lambda** | Seven functions. Every mutation that changes state is a Lambda, because the invariant has to be enforced server-side: `claimBundle`, `createDonationIntake`, `createBundle`, `createRequest`, `amendRequest`, `startRun`, `confirmDelivery`. |
+| **AWS Lambda** | Eight functions. Every mutation that changes state is a Lambda, because the invariant has to be enforced server-side: `claimBundle`, `createDonationIntake`, `createBundle`, `splitBundle`, `createRequest`, `amendRequest`, `startRun`, `confirmDelivery`. |
 | **Amazon DynamoDB** | **One** table, **one** GSI. The contention core is `TransactWriteItems` with per-item condition expressions — this is the part that answers the brief's hard requirement. |
 | **AWS AppSync** | GraphQL API. Reads are JS resolvers straight onto DynamoDB (no Lambda hop); mutations are the Lambdas above; two subscriptions push a claim to every open board. |
 | **Amazon Cognito** | Email sign-in with a `custom:role` attribute that routes one entry screen into the right console. Guest identities are disabled. |
@@ -135,7 +142,7 @@ No AWS account needed for the first two:
 npm install
 npm run race        # 10 volunteers claim one bundle against an in-memory store that
                     # evaluates the REAL condition-expression strings. Exactly one wins.
-npm test            # 44 tests: contention core, amendment diff, and the seed data
+npm test            # 73 tests: contention core, the split rules, amendment diff, seed data
 ```
 
 Against the deployed backend. **Each suite mutates the shared table, so reseed between
@@ -143,13 +150,13 @@ them** — `reset` clears it, `seed` rebuilds the world each suite asserts again
 
 ```bash
 npm run reset && npm run seed
-npm run golden                  # 35 assertions, intake → … → deliver, incl. the invariant
+npm run golden                  # 49 assertions, intake → … → deliver → split, incl. the invariant
 
 npm run reset && npm run seed
 npm run race -- --mode=lambda   # the same race through real DynamoDB isolation
 
 npm run reset && npm run seed
-npm run edge                    # 47 boundary conditions, each asserting a TYPED code
+npm run edge                    # 60 boundary conditions, each asserting a TYPED code
 
 npm run reset && npm run seed
 npm run live                    # both live subscriptions, in two real browsers
@@ -166,9 +173,9 @@ another terminal first.
 collects console errors and horizontal overflow, and fails the build if the losing
 volunteer is not told who won or is offered no alternatives.
 
-**Current state:** golden path 35/35 · 47/47 edge cases · race 1 winner / 9 typed losers
+**Current state:** golden path 49/49 · 60/60 edge cases · race 1 winner / 9 typed losers
 both locally and through the deployed Lambda · both live subscriptions verified in real
-browsers · browser check clean on both the dev server and the production bundle · 44 unit
+browsers · browser check clean on both the dev server and the production bundle · 73 unit
 tests · both typechecks clean.
 
 ## Running it
@@ -213,8 +220,6 @@ Named rather than hidden, because a reviewer will find them:
 - **Authorization is by role attribute, routed client-side.** Cognito groups with
   per-operation rules are designed and not built. Any authenticated user can call any
   mutation. Fine for one trusted team; not fine for production.
-- **A bundle travels whole.** `splitBundle` is not built, so the board only offers a claim
-  when the shelter still has room for the entire bundle, and says so when it does not.
 - **A partially-delivered request cannot take a second bundle** — its status leaves `OPEN`
   and nothing returns it. The redirect engine that would fix this is designed, not built.
 - **No holds.** v1 claims directly from `AVAILABLE`; the tap is the claim. A 10-minute hold
@@ -248,6 +253,8 @@ amplify/functions/claim-bundle/core.ts          typed errors + ranked alternativ
 amplify/functions/claim-bundle/idempotency.ts   the three-state gate
 amplify/functions/amend-request/handler.ts      the second hard part
 amplify/functions/start-run/handler.ts          CLAIMED -> IN_PROGRESS, the custody move
+amplify/functions/split-bundle/transaction.ts   the split that moves no stock
+apps/web/src/routes/volunteer/split-plan.ts     which part of a bundle to carve off
 amplify/backend.ts                              single table, PROVISIONED 25/25
 scripts/race.ts                                 the contention harness
 scripts/golden-path.ts                          the end-to-end proof, incl. the invariant

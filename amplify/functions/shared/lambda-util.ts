@@ -67,6 +67,7 @@ export type LedgerType =
   | 'INTAKE'
   | 'INTAKE_RECYCLE'
   | 'BUNDLE_CREATED'
+  | 'BUNDLE_SPLIT'
   | 'CLAIMED'
   | 'RUN_STARTED'
   | 'DELIVERED'

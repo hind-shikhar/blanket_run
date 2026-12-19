@@ -252,6 +252,13 @@
               "type": "String",
               "isRequired": false,
               "attributes": []
+            },
+            "splitFrom": {
+              "name": "splitFrom",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false,
+              "attributes": []
             }
           }
         },
@@ -1044,6 +1051,40 @@
             }
           }
         },
+        "splitBundle": {
+          "name": "splitBundle",
+          "isArray": false,
+          "type": {
+            "nonModel": "MutationResult"
+          },
+          "isRequired": false,
+          "arguments": {
+            "bundleId": {
+              "name": "bundleId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            },
+            "hubId": {
+              "name": "hubId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": true
+            },
+            "items": {
+              "name": "items",
+              "isArray": false,
+              "type": "AWSJSON",
+              "isRequired": true
+            },
+            "actor": {
+              "name": "actor",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false
+            }
+          }
+        },
         "createRequest": {
           "name": "createRequest",
           "isArray": false,
@@ -1254,6 +1295,7 @@
     "claimBundleFunctionName": "amplify-blanketrun-Shikha-claimbundlelambda7F99460-57S026Fj0QUl",
     "createDonationIntakeFunctionName": "amplify-blanketrun-Shikha-donationintakelambdaB93B-5in7QkeLBmcp",
     "createBundleFunctionName": "amplify-blanketrun-Shikha-createbundlelambda9027FD-1UXXDyjbQorh",
+    "splitBundleFunctionName": "amplify-blanketrun-Shikha-splitbundlelambdaEBC964F-Dil32nE6EM5M",
     "createRequestFunctionName": "amplify-blanketrun-Shikha-createrequestlambdaD56C6-aytsWvIf8iF6",
     "amendRequestFunctionName": "amplify-blanketrun-Shikha-amendrequestlambda51EE18-lIkU6Gr6KqA6",
     "confirmDeliveryFunctionName": "amplify-blanketrun-Shikha-confirmdeliverylambdaB7E-vfNcxjw3yYth",

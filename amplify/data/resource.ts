@@ -2,6 +2,7 @@ import { a, defineData, type ClientSchema } from '@aws-amplify/backend';
 import { claimBundle } from '../functions/claim-bundle/resource.js';
 import { createDonationIntake } from '../functions/donation-intake/resource.js';
 import { createBundle } from '../functions/create-bundle/resource.js';
+import { splitBundle } from '../functions/split-bundle/resource.js';
 import { createRequest } from '../functions/create-request/resource.js';
 import { amendRequest } from '../functions/amend-request/resource.js';
 import { confirmDelivery } from '../functions/confirm-delivery/resource.js';
@@ -63,6 +64,8 @@ const schema = a.schema({
     claimedBy: a.string(),
     claimedByName: a.string(),
     claimedAt: a.string(),
+    /** Set by splitBundle on the carved-off half: the code it came from. */
+    splitFrom: a.string(),
   }),
 
   Shelter: a.customType({
@@ -270,6 +273,28 @@ const schema = a.schema({
     .returns(a.ref('MutationResult'))
     .authorization((allow) => [allow.authenticated()])
     .handler(a.handler.function(createBundle)),
+
+  /**
+   * Kinjal — W2b. Carve a smaller bundle out of an AVAILABLE one.
+   *
+   * `items` is the part to take OFF, not the part to keep. It reads the way a
+   * hub manager says it ("split ten blankets off B-4F2") and it means a caller
+   * who sends a line the bundle does not hold is refused, rather than silently
+   * emptying it.
+   *
+   * Moves no stock: both halves stay `allocated` at the same hub (§5).
+   */
+  splitBundle: a
+    .mutation()
+    .arguments({
+      bundleId: a.string().required(),
+      hubId: a.string().required(),
+      items: a.json().required(),
+      actor: a.string(),
+    })
+    .returns(a.ref('MutationResult'))
+    .authorization((allow) => [allow.authenticated()])
+    .handler(a.handler.function(splitBundle)),
 
   /** Parth — W3 */
   createRequest: a

@@ -413,6 +413,106 @@ async function main() {
       deliveredItems: JSON.stringify([{ category: 'BLANKET', size: 'ADULT', qty: 1 }]),
     }), 'NOT_FOUND');
 
+  // ── splitBundle (W2b) ─────────────────────────────────────────────────────
+  section('splitBundle — carving a bundle without moving a single unit');
+
+  await call('createDonationIntakeFunctionName', {
+    hubId: HUB, category: 'SLEEPING_BAG', size: 'ADULT', condition: 'NEW', qty: 30,
+  });
+  const sbSrc = dataOf<{ bundleId: string }>(await call('createBundleFunctionName', {
+    hubId: HUB,
+    items: JSON.stringify([
+      { category: 'SLEEPING_BAG', size: 'ADULT', qty: 20 },
+      { category: 'BLANKET', size: 'ADULT', qty: 4 },
+    ]),
+  }));
+
+  const sbBefore = await stock('SLEEPING_BAG', 'ADULT');
+
+  expectCode('a line the bundle does not hold is refused',
+    await call('splitBundleFunctionName', {
+      bundleId: sbSrc.bundleId, hubId: HUB,
+      items: JSON.stringify([{ category: 'JACKET', size: 'INFANT', qty: 1 }]),
+    }), 'VALIDATION');
+
+  expectCode('more than the line holds is refused',
+    await call('splitBundleFunctionName', {
+      bundleId: sbSrc.bundleId, hubId: HUB,
+      items: JSON.stringify([{ category: 'SLEEPING_BAG', size: 'ADULT', qty: 21 }]),
+    }), 'VALIDATION');
+
+  expectCode('taking every line in full is refused',
+    await call('splitBundleFunctionName', {
+      bundleId: sbSrc.bundleId, hubId: HUB,
+      items: JSON.stringify([
+        { category: 'SLEEPING_BAG', size: 'ADULT', qty: 20 },
+        { category: 'BLANKET', size: 'ADULT', qty: 4 },
+      ]),
+    }), 'VALIDATION');
+
+  expectCode('a zero quantity is refused by the catalogue parser',
+    await call('splitBundleFunctionName', {
+      bundleId: sbSrc.bundleId, hubId: HUB,
+      items: JSON.stringify([{ category: 'SLEEPING_BAG', size: 'ADULT', qty: 0 }]),
+    }), 'VALIDATION');
+
+  expectCode('a negative quantity is refused',
+    await call('splitBundleFunctionName', {
+      bundleId: sbSrc.bundleId, hubId: HUB,
+      items: JSON.stringify([{ category: 'SLEEPING_BAG', size: 'ADULT', qty: -5 }]),
+    }), 'VALIDATION');
+
+  expectCode('duplicate lines are merged BEFORE the bound is checked',
+    await call('splitBundleFunctionName', {
+      bundleId: sbSrc.bundleId, hubId: HUB,
+      items: JSON.stringify([
+        { category: 'SLEEPING_BAG', size: 'ADULT', qty: 15 },
+        { category: 'SLEEPING_BAG', size: 'ADULT', qty: 15 },
+      ]),
+    }), 'VALIDATION');
+
+  expectCode('an unknown bundle is NOT_FOUND, not a crash',
+    await call('splitBundleFunctionName', {
+      bundleId: 'B-NOPE', hubId: HUB,
+      items: JSON.stringify([{ category: 'SLEEPING_BAG', size: 'ADULT', qty: 1 }]),
+    }), 'NOT_FOUND');
+
+  const sbAfterRefusals = await stock('SLEEPING_BAG', 'ADULT');
+  check('seven refusals moved no stock whatsoever',
+    sbAfterRefusals.available === sbBefore.available &&
+    sbAfterRefusals.allocated === sbBefore.allocated &&
+    sbAfterRefusals.committed === sbBefore.committed,
+    `allocated ${sbBefore.allocated} → ${sbAfterRefusals.allocated}`);
+
+  const sbOk = await call('splitBundleFunctionName', {
+    bundleId: sbSrc.bundleId, hubId: HUB,
+    items: JSON.stringify([{ category: 'SLEEPING_BAG', size: 'ADULT', qty: 8 }]),
+  });
+  check('a legal split succeeds', sbOk.ok, sbOk.error?.message ?? '');
+  const sbData = dataOf<{ newBundleId: string; takenQty: number; remainderQty: number }>(sbOk);
+  check('8 taken, 16 left across two lines',
+    sbData?.takenQty === 8 && sbData?.remainderQty === 16,
+    `took ${sbData?.takenQty}, left ${sbData?.remainderQty}`);
+
+  const sbAfterSplit = await stock('SLEEPING_BAG', 'ADULT');
+  check('★ the successful split moved no stock either',
+    sbAfterSplit.available === sbBefore.available &&
+    sbAfterSplit.allocated === sbBefore.allocated &&
+    sbAfterSplit.committed === sbBefore.committed,
+    `allocated still ${sbAfterSplit.allocated}`);
+
+  // Splitting the same bundle twice is fine — but the SECOND split must see the
+  // version the first one bumped. This is the concurrency story in miniature.
+  const sbAgain = await call('splitBundleFunctionName', {
+    bundleId: sbSrc.bundleId, hubId: HUB,
+    items: JSON.stringify([{ category: 'BLANKET', size: 'ADULT', qty: 2 }]),
+  });
+  check('a second split of the same bundle also succeeds', sbAgain.ok,
+    sbAgain.error?.message ?? '');
+  const sbAgainData = dataOf<{ remainderQty: number }>(sbAgain);
+  check('the remainder tracks both splits: 24 - 8 - 2 = 14',
+    sbAgainData?.remainderQty === 14, `left ${sbAgainData?.remainderQty}`);
+
   // ── Report ───────────────────────────────────────────────────────────────
   const failed = results.filter((r) => !r.pass);
   console.log(`\n${'─'.repeat(70)}`);
