@@ -1,7 +1,7 @@
 # Blanket Run — Winter Hacks 2026 submission
 
 **Problem statement:** Blanket Run · **Team:** Shikhar, Kinjal, Parth, Aaryaa
-**Repository:** this one · **Demo video:** _add the YouTube link here before submitting_
+**Repository:** this one · **Demo video:** <https://youtu.be/4KOhmwtWMyI>
 **Live site:** <https://main.d2c6lmokmarfkc.amplifyapp.com> — sign in with any test account below
 
 ---
